@@ -1,94 +1,85 @@
-# RPG Maestro 3D 🎲
+# RPG Maestro 3D
 
-Aplicativo para mestres de RPG com **mapa 3D** e **multiplayer** em tempo real.
+Aplicativo para mestres de RPG com **mapa 3D** em primeira pessoa, importação de cenários FBX, tokens, interações e suporte a multiplayer.
 
-## ✨ Recursos Principais
+**Versão:** 1.0.0 · [Repositório](https://github.com/Yuyaexe/Jefferson)
 
-- **Mapa 3D**: Visualize seu cenário usando Three.js
-- **Multiplayer**: Jogue com outros jogadores em tempo real
-- **Editor de Sala**: Crie e edite mapas com ferramentas intuitivas
-- **Controle de Jogadores**: Movimente avatars, adicione obstáculos
-- **Dados e Chat**: Role dados e converse com os jogadores
-- **Folha de Personagem**: Gestão de HP, MP e atributos
+## Recursos
 
-## 🚀 Começando
+- **Mapa 3D** — cenário com Three.js / React Three Fiber
+- **Ambiente FBX** — importe o mapa da mesa; props extras e portas no mesmo fluxo
+- **Câmera em 1ª pessoa** — WASD + Espaço/Ctrl, Q/E para inclinar, R para zerar roll, scroll para velocidade
+- **Modo editor (mestre)** — tecla `B`, gizmo de mover/escalar/rotar no mapa
+- **Tokens** — sprites (inclui GIF animado), pastas/camadas, colocar e andar no mapa
+- **Interações** — portas (abrir/arrastar) e documentos (papel voa até a câmera / overlay da ficha)
+- **Locais (waypoints)** — salve pontos da câmera e volte a eles
+- **Clima / atmosfera** — painel de céu, luz e clima da cena
+- **Cenas** — salvar e carregar estados da mesa (mestre)
+- **Convite** — código para outros jogadores entrarem
+- **Multiplayer** — Socket.IO quando houver servidor; senão roda em modo local
 
-### Instalação
+## Começando
 
 ```bash
 npm install
-```
-
-### Desenvolvimento
-
-```bash
 npm run dev
 ```
 
-### Build
+Abra o endereço que o Vite mostrar (em geral `http://localhost:5173`).
 
-```bash
-npm run build
+### Scripts
+
+| Comando | Descrição |
+|---------|-----------|
+| `npm run dev` | Servidor de desenvolvimento |
+| `npm run build` | Build de produção |
+| `npm run preview` | Preview do build |
+| `npm run test` | Testes (Vitest) |
+| `npm run lint` | ESLint em `src` |
+
+### Multiplayer (opcional)
+
+Por padrão o cliente tenta `http://localhost:4000`. Sem servidor, a partida segue **local**.
+
+Variáveis opcionais (`.env`):
+
+```env
+VITE_SERVER_URL=http://localhost:4000
+VITE_WS_URL=http://localhost:4000
 ```
 
-## 📁 Estrutura do Projeto
+## Como usar
+
+1. Informe seu nome na tela inicial
+2. **Nova partida** (mestre) ou **Entrar** com o código de convite
+3. Importe o ambiente FBX em **Mapa**
+4. Use **Tokens**, **Camadas**, **Locais**, **Clima** e **Cenas** na barra lateral
+5. `B` ativa o editor com gizmo; fora do editor, `F` / clique interage com portas e papéis
+6. Compartilhe o código de convite com os jogadores
+
+## Estrutura
 
 ```
 src/
-├── App.jsx           # Componente principal
-├── index.jsx         # Entry point
-├── config/           # Configurações
-├── components/       # Componentes React
-│   ├── Map3D.jsx     # Renderizador 3D do mapa
-│   ├── RoomEditor.jsx # Editor de sala
-│   ├── PlayerList.jsx # Lista de jogadores
-│   ├── Chat.jsx      # Chat em tempo real
-│   ├── DiceRoller.jsx # Rolagem de dados
-│   └── CharacterSheet.jsx # Folha de personagem
-├── services/         # Serviços API
-│   ├── multiplayerService.js
-│   ├── roomService.js
-│   └── chatService.js
-├── stores/           # Zustand stores
-│   └── gameStore.js
-├── utils/            # Utilitários
-│   ├── roomRenderer.js
-│   └── diceUtils.js
-└── views/            # Views
-    └── GameView.jsx
+├── App.jsx
+├── entry-client.jsx
+├── config/           # jogo e servidor
+├── components/       # mapa 3D, UI, editor, interações
+├── services/         # sala, assets, multiplayer, GIF, cenas
+├── stores/           # Zustand (gameStore)
+├── utils/
+├── views/            # GameView
+└── tests/
 ```
 
-## 🎮 Como Usar
+## Stack
 
-1. Clique em "Novo Jogo" e dê um nome para o seu personagem
-2. Como mestre, clique em "✏️ Editar Sala" para criar seu mapa
-3. Use as ferramentas para adicionar paredes, portas, degraus e móveis
-4. Compartilhe o código de convite com seus jogadores
-5. Os jogadores entram usando o código e se conectam automaticamente
+- React 18 + Vite
+- Three.js + React Three Fiber + Drei
+- Zustand
+- Socket.IO client
+- Vitest
 
-## 🛠️ Tecnologias
+## Licença
 
-- **React 18** + Vite
-- **Three.js** + React Three Fiber para renderização 3D
-- **Zustand** para gerenciamento de estado
-- **Socket.IO** para multiplayer
-- **Vitest** para testes
-
-## 📖 Comandos Úteis
-
-- `npm run dev` - Inicia o servidor de desenvolvimento
-- `npm run build` - Build para produção
-- `npm run preview` - Visualiza o build
-- `npm run test` - Executa os testes
-
-## 🤝 Contribuindo
-
-1. Fork o repositório
-2. Crie uma branch para sua feature (`git checkout -b feature/nova-funcionalidade`)
-3. Commits suem (`git commit -m 'Adiciona nova funcionalidade'`)
-4. Push para a branch (`git push origin feature/nova-funcionalidade`)
-5. Abra um Pull Request
-
-## 📄 Licença
-
-MIT
+ISC
