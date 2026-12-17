@@ -1,6 +1,6 @@
 {
   "name": "rpg-maestro-3d",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "Aplicativo para mestres de RPG com mapa 3D multiplayer",
   "main": "src/entry-client.jsx",
   "scripts": {

@@ -2,7 +2,7 @@
 
 Aplicativo para mestres de RPG com **mapa 3D** em primeira pessoa, importação de cenários FBX, tokens, interações e suporte a multiplayer.
 
-**Versão:** 1.0.0 · [Repositório](https://github.com/Yuyaexe/Jefferson)
+**Versão:** Stable 0.1.0 · [Repositório](https://github.com/Yuyaexe/Jefferson)
 
 ## Recursos
 

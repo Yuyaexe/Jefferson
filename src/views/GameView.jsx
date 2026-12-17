@@ -154,7 +154,7 @@ export function GameView() {
         <div className="game-start-bg" aria-hidden="true" />
         <div className="game-start-inner">
           <header className="game-start-brand">
-            <p className="game-start-eyebrow">Mesa · Ficha · Combate · Livro</p>
+            <p className="game-start-eyebrow">Stable 0.1.0 · Mesa · Ficha · Combate · Livro</p>
             <h1>RPG Maestro</h1>
             <div className="game-start-rule" aria-hidden="true" />
             <p className="game-start-tagline">Ferramentas de Ordem Paranormal para a sua mesa.</p>
