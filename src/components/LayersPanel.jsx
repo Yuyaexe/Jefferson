@@ -36,16 +36,20 @@ function VisibilityToggle({ checked, onChange, label }) {
 }
 
 /**
- * Painel de camadas: visibilidade por camada e por item + ir até.
+ * Painel de camadas: visibilidade por camada e por item + ir / deletar.
  */
 export function LayersPanel({ embedded = false } = {}) {
   const objects = useGameStore((state) => state.objects)
   const layers = useGameStore((state) => state.ui?.layers)
   const selectedTokenId = useGameStore((state) => state.ui?.selectedTokenId)
+  const selectedTokenIds = useGameStore((state) => state.ui?.selectedTokenIds) || []
   const toggleLayer = useGameStore((state) => state.toggleLayer)
   const toggleObjectVisible = useGameStore((state) => state.toggleObjectVisible)
   const goToObject = useGameStore((state) => state.goToObject)
   const selectToken = useGameStore((state) => state.selectToken)
+  const selectTokenRange = useGameStore((state) => state.selectTokenRange)
+  const removeObject = useGameStore((state) => state.removeObject)
+  const clearRoomEnvironment = useGameStore((state) => state.clearRoomEnvironment)
   const environment = useGameStore((state) => state.currentRoom?.map?.environment)
   const goToPosition = useGameStore((state) => state.goToPosition)
 
@@ -111,6 +115,18 @@ export function LayersPanel({ embedded = false } = {}) {
             >
               Ir
             </button>
+            <button
+              type="button"
+              className="sidebar-btn sidebar-btn--danger room-props-remove"
+              title="Remover ambiente"
+              aria-label="Remover ambiente"
+              onClick={() => {
+                if (selectedTokenId === 'environment') selectToken(null)
+                clearRoomEnvironment()
+              }}
+            >
+              ✕
+            </button>
           </div>
         ) : (
           <p className="sidebar-empty">Nenhum FBX importado.</p>
@@ -128,6 +144,8 @@ export function LayersPanel({ embedded = false } = {}) {
           <ul className="layers-list">
             {npcs.map((npc) => {
               const visible = npc.visible !== false
+              const selected =
+                selectedTokenId === npc.id || selectedTokenIds.includes(npc.id)
               return (
                 <li key={npc.id} className={`layers-row${visible ? '' : ' is-hidden-item'}`}>
                   <VisibilityToggle
@@ -137,8 +155,25 @@ export function LayersPanel({ embedded = false } = {}) {
                   />
                   <button
                     type="button"
-                    className={`layers-item${selectedTokenId === npc.id ? ' is-selected' : ''}`}
-                    onClick={() => selectToken(selectedTokenId === npc.id ? null : npc.id)}
+                    className={`layers-item${selected ? ' is-selected' : ''}`}
+                    onClick={(e) => {
+                      if (e.shiftKey) {
+                        selectTokenRange(
+                          npcs.map((n) => n.id),
+                          npc.id
+                        )
+                        return
+                      }
+                      if (e.ctrlKey || e.metaKey) {
+                        selectToken(npc.id, { mode: 'toggle' })
+                        return
+                      }
+                      selectToken(
+                        selectedTokenId === npc.id && selectedTokenIds.length <= 1
+                          ? null
+                          : npc.id
+                      )
+                    }}
                   >
                     {npc.properties?.imageUrl ? (
                       <img
@@ -161,11 +196,20 @@ export function LayersPanel({ embedded = false } = {}) {
                   <button
                     type="button"
                     className="token-goto-btn"
-                    title="Ir até o NPC"
-                    aria-label="Ir até o NPC"
+                    title="Câmera 3ª pessoa"
+                    aria-label="Câmera 3ª pessoa"
                     onClick={() => goToObject(npc.id)}
                   >
                     Ir
+                  </button>
+                  <button
+                    type="button"
+                    className="sidebar-btn sidebar-btn--danger room-props-remove"
+                    title="Remover NPC"
+                    aria-label="Remover NPC"
+                    onClick={() => removeObject(npc.id)}
+                  >
+                    ✕
                   </button>
                 </li>
               )
@@ -209,6 +253,15 @@ export function LayersPanel({ embedded = false } = {}) {
                     onClick={() => goToObject(obj.id)}
                   >
                     Ir
+                  </button>
+                  <button
+                    type="button"
+                    className="sidebar-btn sidebar-btn--danger room-props-remove"
+                    title="Remover"
+                    aria-label="Remover"
+                    onClick={() => removeObject(obj.id)}
+                  >
+                    ✕
                   </button>
                 </li>
               )

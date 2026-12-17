@@ -1,13 +1,22 @@
-import React, { forwardRef, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useFBX } from '@react-three/drei'
+import React, {
+  forwardRef,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react'
+import { Html } from '@react-three/drei'
 import * as THREE from 'three'
 import { useGameStore } from '../stores/gameStore'
+import { formatBytes, useFbxBlobSource } from '../hooks/useFbxBlobSource'
+import { detectModelFormat } from '../services/assetService'
 import {
   hitTransformControlsNear,
   isTransformControlsObject,
   resolveEditorSelection
 } from '../utils/editorPick'
-import { isEmbeddedSkyMesh, prepareFbxScene } from '../utils/fbxSceneUtils'
+import { ModelPrimitive } from './ModelPrimitive'
 
 /** BoxHelper na raiz da cena (não pode ser filho do group escalado). */
 function SelectionBounds({ target }) {
@@ -39,17 +48,18 @@ function SelectionBounds({ target }) {
   return <primitive object={helper} />
 }
 
-/**
- * Ambiente FBX carregado via ObjectURL / path.
- * Transform fica no group wrapper para o gizmo do editor.
- */
-export const FbxEnvironment = forwardRef(function FbxEnvironment(
-  { objectUrl, scale = 0.01, position = { x: 0, y: 0, z: 0 }, rotationY = 0 },
-  ref
-) {
+function EnvironmentModel({
+  objectUrl,
+  format,
+  name,
+  scale = 0.01,
+  position = { x: 0, y: 0, z: 0 },
+  rotationY = 0,
+  textureMap = null,
+  modelRef
+}) {
   const groupRef = useRef(null)
   const [rootObject, setRootObject] = useState(null)
-  const fbx = useFBX(objectUrl)
   const showEditor = useGameStore((state) => state.ui?.showEditor)
   const selectedTokenId = useGameStore((state) => state.ui?.selectedTokenId)
   const tokenDragging = useGameStore((state) => state.ui?.tokenDragging)
@@ -59,15 +69,9 @@ export const FbxEnvironment = forwardRef(function FbxEnvironment(
   const setGroupRef = (node) => {
     groupRef.current = node
     setRootObject(node)
-    if (typeof ref === 'function') ref(node)
-    else if (ref) ref.current = node
+    if (typeof modelRef === 'function') modelRef(node)
+    else if (modelRef) modelRef.current = node
   }
-
-  const scene = useMemo(() => {
-    const cloned = fbx.clone(true)
-    prepareFbxScene(cloned, { hideSky: true, forceLit: true, doubleSide: true })
-    return cloned
-  }, [fbx])
 
   useLayoutEffect(() => {
     const group = groupRef.current
@@ -78,28 +82,6 @@ export const FbxEnvironment = forwardRef(function FbxEnvironment(
     group.scale.setScalar(scale)
   }, [position.x, position.y, position.z, rotationY, scale, showEditor, selected, tokenDragging])
 
-  useEffect(() => {
-    scene.traverse((child) => {
-      if (child.isMesh && isEmbeddedSkyMesh(child, scene)) {
-        child.visible = false
-        child.castShadow = false
-        child.receiveShadow = false
-      }
-    })
-  }, [scene])
-
-  useEffect(() => {
-    return () => {
-      scene.traverse((child) => {
-        if (child.isMesh) {
-          child.geometry?.dispose?.()
-          const mats = Array.isArray(child.material) ? child.material : [child.material]
-          mats.forEach((m) => m?.dispose?.())
-        }
-      })
-    }
-  }, [scene])
-
   return (
     <>
       <group
@@ -108,7 +90,6 @@ export const FbxEnvironment = forwardRef(function FbxEnvironment(
         onPointerDown={(event) => {
           if (!showEditor) return
           event.stopPropagation()
-          // Gizmo / arraste: não roubar a seleção do prop/token (ex.: carro)
           if (tokenDragging) return
           if (isTransformControlsObject(event.object)) return
           if (hitTransformControlsNear(event.intersections, event.distance)) return
@@ -117,8 +98,6 @@ export const FbxEnvironment = forwardRef(function FbxEnvironment(
           const editingOther =
             Boolean(selectedTokenId) && selectedTokenId !== 'environment'
 
-          // Com um modelo já selecionado, só troca se o clique acertou outro prop/token.
-          // Evita o mapa “roubar” o gizmo ao clicar perto do carro.
           if (editingOther) {
             if (nextId && nextId !== 'environment') selectToken(nextId)
             return
@@ -131,11 +110,86 @@ export const FbxEnvironment = forwardRef(function FbxEnvironment(
           event.stopPropagation()
         }}
       >
-        <primitive object={scene} />
+        <ModelPrimitive
+          objectUrl={objectUrl}
+          format={format}
+          name={name}
+          hideSky
+          textureMap={textureMap}
+        />
       </group>
       {showEditor && selected && rootObject && <SelectionBounds target={rootObject} />}
     </>
   )
+}
+
+/**
+ * Ambiente 3D (FBX/GLB): baixa do servidor e carrega no Three.js.
+ */
+export const FbxEnvironment = forwardRef(function FbxEnvironment(
+  {
+    objectUrl,
+    assetId = null,
+    format = null,
+    name = '',
+    scale = 0.01,
+    position = { x: 0, y: 0, z: 0 },
+    rotationY = 0,
+    textureMap = null
+  },
+  ref
+) {
+  const kind = detectModelFormat(format || name || objectUrl)
+  const { source, progress, bytes, fromCache, error } = useFbxBlobSource(objectUrl, {
+    assetId
+  })
+
+  if (error) {
+    return (
+      <Html center>
+        <div className="map-error">Mapa: {error}</div>
+      </Html>
+    )
+  }
+
+  if (!source) {
+    const pct = Math.round((progress || 0) * 100)
+    const recv = formatBytes(bytes.received)
+    const total = formatBytes(bytes.total)
+    const sizeLabel =
+      recv && total ? `${recv} / ${total}` : recv ? `${recv}…` : ''
+    const label =
+      kind === 'glb' || kind === 'gltf' ? 'cidade GLB' : 'cidade FBX'
+    return (
+      <Html center>
+        <div className="map-loading">
+          {fromCache ? `Abrindo ${label} do cache…` : `Baixando ${label}…`}
+          {!fromCache && sizeLabel ? ` ${sizeLabel}` : ''}
+          {!fromCache && pct > 0 ? ` (${pct}%)` : ''}
+          {!fromCache && (
+            <div style={{ opacity: 0.75, fontSize: 12, marginTop: 6 }}>
+              Arquivo grande — na Radmin pode levar alguns minutos. Depois fica em
+              cache neste PC.
+            </div>
+          )}
+        </div>
+      </Html>
+    )
+  }
+
+  return (
+    <EnvironmentModel
+      objectUrl={source}
+      format={kind}
+      name={name}
+      scale={scale}
+      position={position}
+      rotationY={rotationY}
+      textureMap={textureMap}
+      modelRef={ref}
+    />
+  )
 })
+
 
 export default FbxEnvironment

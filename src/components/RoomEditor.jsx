@@ -1,76 +1,172 @@
-import React, { useMemo, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { OBJECT_TYPES } from '../config/game'
+import { getSmokePreset, SMOKE_PRESETS } from '../config/smokePresets'
 import { useGameStore } from '../stores/gameStore'
-import { importFbxFile } from '../services/assetService'
+import {
+  defaultScaleForFormat,
+  detectModelFormat,
+  importModelBundle,
+  importModelFile
+} from '../services/assetService'
+
+/** Aceita tudo no diálogo; validamos no JS (Windows às vezes bloqueia .fbx no accept) */
+const MODEL_ACCEPT = '*/*'
 
 /**
- * Editor do mestre: ambiente FBX + modelos 3D extras.
- * @param {{ compactTransforms?: boolean }} props — no modo editor, esconde sliders do mapa
+ * Editor do mestre: ambiente FBX/GLB + modelos 3D extras + fumaça.
+ * Listas de mapa/modelos ficam em Camadas.
  */
-export function RoomEditor({ compactTransforms = false }) {
+export function RoomEditor() {
   const mapInputRef = useRef(null)
   const propInputRef = useRef(null)
+  const reimportPropIdRef = useRef(null)
   const [error, setError] = useState(null)
+  const [info, setInfo] = useState(null)
   const [busyMap, setBusyMap] = useState(false)
   const [busyProp, setBusyProp] = useState(false)
 
   const environment = useGameStore((state) => state.currentRoom?.map?.environment)
   const objects = useGameStore((state) => state.objects)
-  const showEditor = useGameStore((state) => state.ui?.showEditor)
   const selectedTokenId = useGameStore((state) => state.ui?.selectedTokenId)
   const setRoomEnvironment = useGameStore((state) => state.setRoomEnvironment)
-  const clearRoomEnvironment = useGameStore((state) => state.clearRoomEnvironment)
-  const selectToken = useGameStore((state) => state.selectToken)
-  const setShowEditor = useGameStore((state) => state.setShowEditor)
   const addProp = useGameStore((state) => state.addProp)
+  const updateObject = useGameStore((state) => state.updateObject)
   const addZuzuPaperProp = useGameStore((state) => state.addZuzuPaperProp)
   const addTestDoor = useGameStore((state) => state.addTestDoor)
-  const removeObject = useGameStore((state) => state.removeObject)
+  const addSmokeFx = useGameStore((state) => state.addSmokeFx)
   const goToObject = useGameStore((state) => state.goToObject)
+  const goToMap = useGameStore((state) => state.goToMap)
 
-  const props = useMemo(
-    () => (objects || []).filter((o) => o.type === OBJECT_TYPES.PROP),
-    [objects]
-  )
-  const doors = useMemo(
-    () => (objects || []).filter((o) => o.type === OBJECT_TYPES.DOOR),
-    [objects]
-  )
+  const selectedSmoke = useMemo(() => {
+    if (!selectedTokenId) return null
+    return (
+      (objects || []).find(
+        (o) => o.id === selectedTokenId && o.type === OBJECT_TYPES.FX_SMOKE
+      ) || null
+    )
+  }, [objects, selectedTokenId])
+
+  const envNeedsReimport = Boolean(environment?.name && !environment?.objectUrl)
+
+  useEffect(() => {
+    const onReimportEnv = () => {
+      setError(null)
+      mapInputRef.current?.click()
+    }
+    window.addEventListener('rpg:reimport-environment', onReimportEnv)
+    return () => window.removeEventListener('rpg:reimport-environment', onReimportEnv)
+  }, [])
 
   const handleMapFileChange = async (event) => {
-    const file = event.target.files?.[0]
+    const files = Array.from(event.target.files || [])
     event.target.value = ''
-    if (!file) return
+    if (!files.length) return
 
     setBusyMap(true)
     setError(null)
+    setInfo(null)
     try {
-      const meta = await importFbxFile(file)
-      setRoomEnvironment(meta)
+      const roomId = useGameStore.getState().currentRoom?.id
+      const prev = useGameStore.getState().currentRoom?.map?.environment
+      const meta =
+        files.length > 1 || String(files[0]?.name || '').toLowerCase().endsWith('.zip')
+          ? await importModelBundle(files, {
+              roomId,
+              assetId: prev?.assetId || undefined
+            })
+          : await importModelFile(files[0], {
+              roomId,
+              assetId: prev?.assetId || undefined
+            })
+      const format = meta.format || detectModelFormat(meta)
+      setRoomEnvironment({
+        ...meta,
+        scale: prev?.scale ?? meta.scale,
+        position: prev?.position || meta.position,
+        rotationY: prev?.rotationY ?? meta.rotationY
+      })
+      if (!prev?.objectUrl) {
+        goToMap()
+      }
+      if (format === 'fbx' && !meta.textureMap) {
+        setInfo(
+          'Ambiente FBX sem texturas externas. Selecione o .fbx junto com PNG/JPG (ou .zip / .glb).'
+        )
+      } else if (meta.textureCount) {
+        setInfo(
+          `Ambiente importado (${meta.textureCount} textura${meta.textureCount === 1 ? '' : 's'}).`
+        )
+      }
     } catch (err) {
-      setError(err?.message || 'Não foi possível importar o FBX.')
+      setError(err?.message || 'Não foi possível importar o modelo.')
     } finally {
       setBusyMap(false)
     }
   }
 
   const handlePropFileChange = async (event) => {
-    const file = event.target.files?.[0]
+    const files = Array.from(event.target.files || [])
     event.target.value = ''
-    if (!file) return
+    if (!files.length) return
+
+    const reimportId = reimportPropIdRef.current
+    reimportPropIdRef.current = null
 
     setBusyProp(true)
     setError(null)
+    setInfo(null)
     try {
-      const meta = await importFbxFile(file)
-      const baseName = meta.name?.replace(/\.fbx$/i, '') || 'Modelo'
+      const roomId = useGameStore.getState().currentRoom?.id
+      const existing = reimportId
+        ? (useGameStore.getState().objects || []).find((o) => o.id === reimportId)
+        : null
+
+      const meta = await importModelBundle(files, {
+        roomId,
+        assetId: existing?.properties?.assetId || undefined
+      })
+      const format = meta.format || detectModelFormat(meta)
+      const baseName =
+        meta.name?.replace(/\.(fbx|glb|gltf)$/i, '') ||
+        existing?.properties?.name ||
+        'Modelo'
+
+      if (existing) {
+        updateObject(existing.id, {
+          properties: {
+            name: existing.properties?.name || baseName,
+            format,
+            assetId: meta.assetId,
+            remoteUrl: meta.remoteUrl,
+            objectUrl: meta.objectUrl,
+            textureMap: meta.textureMap || null,
+            animation: existing.properties?.animation || {
+              playing: true,
+              loop: true
+            }
+          }
+        })
+        const texWarn =
+          format === 'fbx' && !meta.textureMap
+            ? ' Sem texturas — selecione .fbx + PNG/JPG ou use .glb.'
+            : ''
+        setInfo(`Modelo “${baseName}” reimportado.${texWarn}`)
+        goToObject(existing.id)
+        return
+      }
+
       const isPaperTablet = /paper[_\s-]?and[_\s-]?tablet/i.test(baseName)
-      addProp({
+      const created = addProp({
         name: baseName,
         assetId: meta.assetId,
+        remoteUrl: meta.remoteUrl,
         objectUrl: meta.objectUrl,
-        scale: isPaperTablet ? 0.015 : 0.01,
-        position: { x: 0, y: isPaperTablet ? 0.02 : 0, z: 0 },
+        format,
+        textureMap: meta.textureMap || null,
+        animation: { playing: true, loop: true },
+        forceNew: true,
+        scale: isPaperTablet ? 0.015 : defaultScaleForFormat(format),
+        position: isPaperTablet ? { x: 0, y: 0.02, z: 0 } : null,
         interactive: isPaperTablet,
         interaction: isPaperTablet
           ? {
@@ -83,97 +179,109 @@ export function RoomEditor({ compactTransforms = false }) {
             }
           : null
       })
+      if (!created) {
+        setError('Falha ao criar o prop (sem URL do arquivo).')
+        return
+      }
+      const texNote =
+        format === 'fbx' && !meta.textureMap
+          ? ' Sem texturas — selecione o .fbx junto com PNG/JPG (ou .zip / .glb).'
+          : meta.textureCount
+            ? ` (${meta.textureCount} textura${meta.textureCount === 1 ? '' : 's'})`
+            : ''
+      setInfo(
+        `Modelo “${created.properties?.name || baseName}” adicionado na sua frente.${texNote}`
+      )
+      goToObject(created.id)
     } catch (err) {
+      console.error('Import prop:', err)
       setError(err?.message || 'Não foi possível adicionar o modelo.')
     } finally {
       setBusyProp(false)
     }
   }
 
-  const handleScale = (value) => {
-    setRoomEnvironment({ scale: Number(value) })
-  }
-
-  const handleRotation = (value) => {
-    const degrees = Number(value)
-    setRoomEnvironment({ rotationY: (degrees * Math.PI) / 180 })
-  }
-
-  const handlePosition = (axis, value) => {
-    const n = Number(value)
-    if (!Number.isFinite(n)) return
-    const prev = environment?.position || { x: 0, y: 0, z: 0 }
-    setRoomEnvironment({
-      position: { ...prev, [axis]: n }
-    })
-  }
-
-  const handleResetTransform = () => {
-    setRoomEnvironment({
-      scale: 0.01,
-      rotationY: 0,
-      position: { x: 0, y: 0, z: 0 }
-    })
-  }
-
-  const handleRemove = () => {
-    if (selectedTokenId === 'environment') selectToken(null)
-    clearRoomEnvironment()
+  const openEnvPicker = () => {
     setError(null)
+    mapInputRef.current?.click()
   }
 
-  const handleSelectMap = () => {
-    if (!environment?.objectUrl) return
-    setShowEditor(true)
-    selectToken('environment')
+  const setSmokeProp = (key, value) => {
+    if (!selectedSmoke) return
+    updateObject(selectedSmoke.id, {
+      properties: {
+        ...selectedSmoke.properties,
+        [key]: value
+      }
+    })
   }
 
-  const handleSelectProp = (id) => {
-    setShowEditor(true)
-    selectToken(id)
+  const applySmokeType = (typeId) => {
+    if (!selectedSmoke) return
+    const preset = getSmokePreset(typeId)
+    updateObject(selectedSmoke.id, {
+      properties: {
+        ...selectedSmoke.properties,
+        smokeType: preset.id,
+        name: selectedSmoke.properties?.name || `Fumaça ${preset.label}`,
+        color: preset.color,
+        intensity: preset.intensity,
+        size: preset.size
+      }
+    })
   }
-
-  const rotationDegrees = Math.round(((environment?.rotationY || 0) * 180) / Math.PI)
-  const scaleValue = environment?.scale ?? 0.01
-  const pos = environment?.position || { x: 0, y: 0, z: 0 }
-  const isEnvSelected = selectedTokenId === 'environment'
 
   return (
     <section className="sidebar-section room-editor">
       <div className="sidebar-section-header">
         <h3 className="sidebar-section-title">Mapa 3D</h3>
-        <span className="sidebar-badge sidebar-badge--muted">FBX</span>
+        <span className="sidebar-badge sidebar-badge--muted">FBX / GLB</span>
       </div>
       <p className="sidebar-hint">
-        Ambiente da cena e modelos extras. No editor (chave), use o gizmo para mover/escalar.
+        Preferência: <strong>.glb</strong> (texturas embutidas). FBX: selecione o .fbx +
+        PNG/JPG juntos, ou um .zip. Listas em Camadas · gizmo no editor (B).
       </p>
 
       <input
         ref={mapInputRef}
         type="file"
-        accept=".fbx,model/fbx,application/octet-stream"
+        accept={MODEL_ACCEPT}
+        multiple
         hidden
         onChange={handleMapFileChange}
       />
       <input
         ref={propInputRef}
         type="file"
-        accept=".fbx,model/fbx,application/octet-stream"
+        accept={MODEL_ACCEPT}
+        multiple
         hidden
         onChange={handlePropFileChange}
       />
 
-      <button
-        type="button"
-        className="sidebar-btn sidebar-btn--outline"
-        onClick={() => {
-          setError(null)
-          mapInputRef.current?.click()
-        }}
-        disabled={busyMap}
-      >
-        {busyMap ? 'Importando…' : environment?.objectUrl ? 'Trocar ambiente FBX' : 'Importar ambiente FBX'}
-      </button>
+      {envNeedsReimport ? (
+        <button
+          type="button"
+          className="sidebar-btn sidebar-btn--primary"
+          onClick={openEnvPicker}
+          disabled={busyMap}
+        >
+          {busyMap ? 'Importando…' : 'Reimportar ambiente…'}
+        </button>
+      ) : (
+        <button
+          type="button"
+          className="sidebar-btn sidebar-btn--outline"
+          onClick={openEnvPicker}
+          disabled={busyMap}
+        >
+          {busyMap
+            ? 'Importando…'
+            : environment?.objectUrl
+              ? 'Trocar ambiente (FBX/GLB)'
+              : 'Importar ambiente (FBX/GLB)'}
+        </button>
+      )}
 
       {environment?.name && (
         <div className="env-file-chip" title={environment.name}>
@@ -182,92 +290,24 @@ export function RoomEditor({ compactTransforms = false }) {
           </span>
           <span className="env-file-name">
             {environment.name}
-            {!environment.objectUrl && ' (reimportar)'}
+            {envNeedsReimport && ' — arquivo ausente'}
           </span>
         </div>
       )}
 
       {error && <div className="env-error">{error}</div>}
-
-      {environment?.objectUrl && (
-        <div className="editor-panel env-controls">
-          <button
-            type="button"
-            className={`sidebar-btn${isEnvSelected && showEditor ? ' sidebar-btn--primary' : ' sidebar-btn--ghost'}`}
-            onClick={handleSelectMap}
-          >
-            {isEnvSelected && showEditor ? 'Mapa selecionado' : 'Selecionar mapa'}
-          </button>
-
-          {!compactTransforms && (
-            <>
-              <div className="editor-field editor-field--xyz">
-                <label>Posição</label>
-                <div className="editor-xyz-row">
-                  {['x', 'y', 'z'].map((axis) => (
-                    <label key={axis} className="editor-xyz-cell">
-                      <span>{axis.toUpperCase()}</span>
-                      <input
-                        type="number"
-                        step="0.1"
-                        value={Number((pos[axis] || 0).toFixed(3))}
-                        onChange={(e) => handlePosition(axis, e.target.value)}
-                      />
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              <div className="editor-field">
-                <label>
-                  Escala
-                  <span className="editor-field-value">{scaleValue.toFixed(3)}</span>
-                </label>
-                <input
-                  type="range"
-                  min="0.001"
-                  max="1"
-                  step="0.001"
-                  value={scaleValue}
-                  onChange={(e) => handleScale(e.target.value)}
-                />
-              </div>
-
-              <div className="editor-field">
-                <label>
-                  Rotação Y
-                  <span className="editor-field-value">{rotationDegrees}°</span>
-                </label>
-                <input
-                  type="range"
-                  min="0"
-                  max="360"
-                  step="1"
-                  value={rotationDegrees}
-                  onChange={(e) => handleRotation(e.target.value)}
-                />
-              </div>
-            </>
-          )}
-
-          <div className="editor-actions">
-            <button type="button" className="sidebar-btn sidebar-btn--ghost" onClick={handleResetTransform}>
-              Reset
-            </button>
-            <button type="button" className="sidebar-btn sidebar-btn--danger" onClick={handleRemove}>
-              Remover
-            </button>
-          </div>
+      {info && !error && (
+        <div className="env-file-chip" style={{ marginTop: 8 }}>
+          <span className="env-file-name">{info}</span>
         </div>
       )}
 
       <div className="room-props-block">
         <div className="sidebar-section-header">
           <h3 className="sidebar-section-title">Modelos 3D</h3>
-          <span className="sidebar-badge sidebar-badge--muted">{props.length}</span>
         </div>
         <p className="sidebar-hint">
-          Props FBX extras. No chão: X/Z mantêm a altura; use o eixo Y p/ alinhar rodas.
+          Preferido .glb. FBX+texturas: multi-seleção ou .zip. Seleção e listas em Camadas.
         </p>
 
         <button
@@ -275,11 +315,13 @@ export function RoomEditor({ compactTransforms = false }) {
           className="sidebar-btn sidebar-btn--primary"
           onClick={() => {
             setError(null)
+            setInfo(null)
+            reimportPropIdRef.current = null
             propInputRef.current?.click()
           }}
           disabled={busyProp}
         >
-          {busyProp ? 'Importando…' : 'Adicionar modelo FBX'}
+          {busyProp ? 'Importando…' : 'Adicionar modelo (GLB / FBX+texturas)'}
         </button>
 
         <button
@@ -289,7 +331,7 @@ export function RoomEditor({ compactTransforms = false }) {
             setError(null)
             addZuzuPaperProp({ x: 0, y: 0.02, z: 0 })
           }}
-          title="Coloca paper_and_tablet com a ficha Zuzu (clique fora do editor para abrir)"
+          title="Coloca paper_and_tablet com a ficha Zuzu"
         >
           Papel + ficha Zuzu
         </button>
@@ -305,80 +347,120 @@ export function RoomEditor({ compactTransforms = false }) {
         >
           Porta (teste)
         </button>
+      </div>
 
-        {props.length === 0 && doors.length === 0 ? (
-          <p className="sidebar-empty">Nenhum modelo na cena.</p>
+      <div className="room-props-block">
+        <div className="sidebar-section-header">
+          <h3 className="sidebar-section-title">Fumaça</h3>
+        </div>
+        <p className="sidebar-hint">
+          Clique num tipo para colocar na frente da câmera. Depois mova com o gizmo.
+        </p>
+
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+            gap: 6,
+            marginBottom: 8
+          }}
+        >
+          {SMOKE_PRESETS.map((preset) => (
+            <button
+              key={preset.id}
+              type="button"
+              className="sidebar-btn sidebar-btn--outline"
+              style={{ display: 'flex', alignItems: 'center', gap: 8, justify: 'left' }}
+              onClick={() => {
+                setError(null)
+                addSmokeFx(preset.id)
+              }}
+              title={`Colocar fumaça ${preset.label}`}
+            >
+              <span
+                aria-hidden="true"
+                style={{
+                  width: 12,
+                  height: 12,
+                  borderRadius: 999,
+                  background: preset.color,
+                  flexShrink: 0
+                }}
+              />
+              {preset.label}
+            </button>
+          ))}
+        </div>
+
+        {selectedSmoke ? (
+          <div className="editor-panel env-controls" style={{ marginTop: 10 }}>
+            <div className="env-file-chip">
+              <span className="env-file-name">
+                {selectedSmoke.properties?.name || 'Fumaça'} (selecionada)
+              </span>
+            </div>
+            <div className="editor-field">
+              <label>
+                Tipo
+                <select
+                  value={selectedSmoke.properties?.smokeType || 'cinza'}
+                  onChange={(e) => applySmokeType(e.target.value)}
+                  style={{ marginLeft: 8 }}
+                >
+                  {SMOKE_PRESETS.map((preset) => (
+                    <option key={preset.id} value={preset.id}>
+                      {preset.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <div className="editor-field">
+              <label>
+                Cor
+                <input
+                  type="color"
+                  value={selectedSmoke.properties?.color || '#7a848f'}
+                  onChange={(e) => setSmokeProp('color', e.target.value)}
+                  style={{ marginLeft: 8, verticalAlign: 'middle' }}
+                />
+              </label>
+            </div>
+            <div className="editor-field">
+              <label>
+                Intensidade
+                <span className="editor-field-value">
+                  {Number(selectedSmoke.properties?.intensity ?? 0.55).toFixed(2)}
+                </span>
+              </label>
+              <input
+                type="range"
+                min="0.05"
+                max="1"
+                step="0.05"
+                value={Number(selectedSmoke.properties?.intensity ?? 0.55)}
+                onChange={(e) => setSmokeProp('intensity', Number(e.target.value))}
+              />
+            </div>
+            <div className="editor-field">
+              <label>
+                Tamanho
+                <span className="editor-field-value">
+                  {Number(selectedSmoke.properties?.size ?? 1).toFixed(2)}
+                </span>
+              </label>
+              <input
+                type="range"
+                min="0.2"
+                max="5"
+                step="0.1"
+                value={Number(selectedSmoke.properties?.size ?? 1)}
+                onChange={(e) => setSmokeProp('size', Number(e.target.value))}
+              />
+            </div>
+          </div>
         ) : (
-          <ul className="room-props-list">
-            {props.map((prop) => {
-              const selected = selectedTokenId === prop.id
-              return (
-                <li key={prop.id} className={`room-props-item${selected ? ' is-selected' : ''}`}>
-                  <button
-                    type="button"
-                    className="room-props-select"
-                    onClick={() => handleSelectProp(prop.id)}
-                    title="Selecionar no editor"
-                  >
-                    <span className="room-props-name">{prop.properties?.name || 'Modelo'}</span>
-                    {!prop.properties?.objectUrl && (
-                      <span className="room-props-missing">reimportar</span>
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    className="token-goto-btn"
-                    title="Ir até o modelo"
-                    onClick={() => goToObject(prop.id)}
-                  >
-                    Ir
-                  </button>
-                  <button
-                    type="button"
-                    className="sidebar-btn sidebar-btn--danger room-props-remove"
-                    title="Remover modelo"
-                    onClick={() => removeObject(prop.id)}
-                  >
-                    ✕
-                  </button>
-                </li>
-              )
-            })}
-            {doors.map((door) => {
-              const selected = selectedTokenId === door.id
-              return (
-                <li key={door.id} className={`room-props-item${selected ? ' is-selected' : ''}`}>
-                  <button
-                    type="button"
-                    className="room-props-select"
-                    onClick={() => handleSelectProp(door.id)}
-                    title="Selecionar no editor"
-                  >
-                    <span className="room-props-name">
-                      {door.properties?.name || 'Porta'}
-                      {door.properties?.open ? ' (aberta)' : ''}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    className="token-goto-btn"
-                    title="Ir até a porta"
-                    onClick={() => goToObject(door.id)}
-                  >
-                    Ir
-                  </button>
-                  <button
-                    type="button"
-                    className="sidebar-btn sidebar-btn--danger room-props-remove"
-                    title="Remover porta"
-                    onClick={() => removeObject(door.id)}
-                  >
-                    ✕
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
+          <p className="sidebar-empty">Selecione uma fumaça nas Camadas para personalizar.</p>
         )}
       </div>
     </section>

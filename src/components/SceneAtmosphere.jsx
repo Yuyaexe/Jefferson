@@ -84,6 +84,11 @@ function CameraAnchor({ children }) {
  */
 function SceneIBL({ zenith, mid, horizon, ground, sunDir, sunColor, intensity = 0.7 }) {
   const { gl, scene } = useThree()
+  // Arrays novos a cada render rebentavam o PMREM → flash branco
+  const sunKey = Array.isArray(sunDir)
+    ? `${sunDir[0]},${sunDir[1]},${sunDir[2]}`
+    : '0,1,0'
+  const intensityKey = Number(intensity).toFixed(3)
 
   useLayoutEffect(() => {
     const pmrem = new THREE.PMREMGenerator(gl)
@@ -91,6 +96,9 @@ function SceneIBL({ zenith, mid, horizon, ground, sunDir, sunColor, intensity = 
 
     const envScene = new THREE.Scene()
     const skyGeo = new THREE.SphereGeometry(50, 32, 16)
+    const sx = Number(String(sunKey).split(',')[0]) || 0
+    const sy = Number(String(sunKey).split(',')[1]) || 1
+    const sz = Number(String(sunKey).split(',')[2]) || 0
     const skyMat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
@@ -100,7 +108,7 @@ function SceneIBL({ zenith, mid, horizon, ground, sunDir, sunColor, intensity = 
         uHorizon: { value: new THREE.Color(horizon) },
         uGround: { value: new THREE.Color(ground) },
         uSunDir: {
-          value: new THREE.Vector3(sunDir[0], sunDir[1], sunDir[2]).normalize()
+          value: new THREE.Vector3(sx, sy, sz).normalize()
         },
         uSunColor: { value: new THREE.Color(sunColor) }
       },
@@ -138,7 +146,7 @@ function SceneIBL({ zenith, mid, horizon, ground, sunDir, sunColor, intensity = 
     const prevEnv = scene.environment
     scene.environment = rt.texture
     if ('environmentIntensity' in scene) {
-      scene.environmentIntensity = intensity
+      scene.environmentIntensity = Number(intensityKey)
     }
 
     skyGeo.dispose()
@@ -150,7 +158,7 @@ function SceneIBL({ zenith, mid, horizon, ground, sunDir, sunColor, intensity = 
       rt.texture.dispose()
       rt.dispose?.()
     }
-  }, [gl, scene, zenith, mid, horizon, ground, sunDir, sunColor, intensity])
+  }, [gl, scene, zenith, mid, horizon, ground, sunKey, sunColor, intensityKey])
 
   return null
 }
@@ -176,6 +184,9 @@ const skyFragment = /* glsl */ `
   uniform float uNight;
   uniform float uSunset;
   uniform float uTime;
+  uniform float uDeepNight;
+  uniform float uMoonVis;
+  uniform float uGodRay;
   varying vec3 vWorldDir;
 
   float hash(vec2 p) {
@@ -254,12 +265,13 @@ const skyFragment = /* glsl */ `
     float groundT = smoothstep(0.06, -0.35, elev);
     col = mix(col, uGround, groundT);
 
-    // brilho atmosférico no horizonte (noite + crepúsculo)
+    // brilho atmosférico no horizonte (noite + crepúsculo); some em deep night
     float airglow = exp(-pow(elev * 3.8, 2.0));
-    col += uHorizon * airglow * mix(0.12, 0.55, max(uSunset, uNight * 0.55));
+    float glowAmt = mix(0.12, 0.55, max(uSunset, uNight * 0.55)) * (1.0 - uDeepNight * 0.95);
+    col += uHorizon * airglow * glowAmt;
     if (uNight > 0.5) {
-      col += vec3(0.12, 0.18, 0.38) * airglow * 0.45 * uNight;
-      col += vec3(0.05, 0.08, 0.16) * smoothstep(0.55, -0.05, elev) * 0.35 * uNight;
+      col += vec3(0.12, 0.18, 0.38) * airglow * 0.45 * uNight * (1.0 - uDeepNight);
+      col += vec3(0.05, 0.08, 0.16) * smoothstep(0.55, -0.05, elev) * 0.35 * uNight * (1.0 - uDeepNight);
     }
 
     float sunsetBand = exp(-pow((elev - 0.01) * 4.2, 2.0)) * uSunset;
@@ -280,12 +292,13 @@ const skyFragment = /* glsl */ `
               * (1.0 - smoothstep(discR * 0.7, discR * 0.2, sunAng));
     float corona = exp(-sunAng * mix(55.0, 28.0, uSunset)) * mix(0.35, 0.7, uSunset);
     float haze = exp(-sunAng * mix(12.0, 6.5, uSunset)) * mix(0.08, 0.22, uSunset);
+    float god = 0.65 + uGodRay * 1.8;
 
     vec3 coreCol = mix(vec3(1.0, 0.95, 0.82), vec3(1.0, 0.78, 0.35), uSunset * 0.85);
     vec3 rimCol = mix(uSunColor, vec3(1.0, 0.45, 0.18), 0.55 * uSunset);
     col += coreCol * disc * mix(1.2, 1.65, uSunset) * sunVis;
     col += rimCol * rim * 0.85 * sunVis;
-    col += mix(uSunColor, peach, 0.4) * (corona + haze) * sunVis;
+    col += mix(uSunColor, peach, 0.4) * (corona + haze) * sunVis * god;
 
     // scattering atmosférico largo no crepúsculo
     float scatter = pow(sunDot, 1.8) * uSunset * 0.14 * sunVis;
@@ -293,9 +306,9 @@ const skyFragment = /* glsl */ `
 
     float clouds = 0.0;
 
-    // lua limpa + halo
-    if (uNight > 0.55) {
-      vec3 moonDir = normalize(vec3(0.35, 0.7, -0.55));
+    // lua limpa + halo (uMoonVis / deep night apagam)
+    if (uNight > 0.55 && uMoonVis > 0.01) {
+      vec3 moonDir = normalize(uSunDir.y > 0.05 ? uSunDir : vec3(0.35, 0.7, -0.55));
       float moonAng = acos(clamp(dot(dir, moonDir), -1.0, 1.0));
       float moonR = 0.034;
       float moonDisc = 1.0 - smoothstep(moonR * 0.75, moonR, moonAng);
@@ -306,9 +319,10 @@ const skyFragment = /* glsl */ `
       float limb = pow(max(0.0, 1.0 - moonAng / max(moonR, 0.001)), 0.5);
       vec3 moonCol = mix(vec3(0.7, 0.74, 0.86), vec3(0.96, 0.97, 1.0), limb);
       moonCol *= 1.0 - max(0.0, crater) * moonDisc;
-      col += moonCol * moonDisc * 1.2 * uNight;
-      col += vec3(0.65, 0.78, 1.0) * (softGlow + wideGlow + farGlow) * uNight;
-      col += vec3(0.15, 0.22, 0.4) * pow(max(dot(dir, moonDir), 0.0), 4.0) * 0.1 * uNight;
+      float mv = uMoonVis * uNight;
+      col += moonCol * moonDisc * 1.2 * mv;
+      col += vec3(0.65, 0.78, 1.0) * (softGlow + wideGlow + farGlow) * mv;
+      col += vec3(0.15, 0.22, 0.4) * pow(max(dot(dir, moonDir), 0.0), 4.0) * 0.1 * mv;
     }
 
     if (uCloudCover > 0.08 && h > -0.02 && uNight < 0.5) {
@@ -327,15 +341,21 @@ const skyFragment = /* glsl */ `
       col = mix(col, uMid * 1.45, clouds * 0.32);
     }
 
-    // estrelas redondas (polar + blend de costura)
+    // estrelas (reduzidas em deep night — foco nos spots)
     if (uNight > 0.5 && h > 0.03) {
       float skyMask = smoothstep(0.03, 0.22, h) * (1.0 - clouds * 0.85) * uNight;
+      skyMask *= mix(1.0, 0.15, uDeepNight);
       float s1 = starField(dir, 52.0, 0.86, 0.045);
       float s2 = starField(dir, 28.0, 0.92, 0.06);
       float s3 = starField(dir, 14.0, 0.965, 0.09);
       col += vec3(0.82, 0.9, 1.0) * (s1 * 0.55 + s2 * 0.75) * skyMask;
       col += vec3(1.0, 0.96, 0.88) * s3 * 1.15 * skyMask;
     }
+
+    if (uDeepNight > 0.5) {
+      col *= mix(1.0, 0.08, uDeepNight);
+    }
+
 
     gl_FragColor = vec4(col, 1.0);
   }
@@ -351,7 +371,10 @@ function SkyDome({
   sunIntensity,
   cloudCover,
   night,
-  sunset
+  sunset,
+  deepNight = 0,
+  moonVis = 1,
+  godRay = 0.35
 }) {
   const matRef = useRef()
   const uniforms = useMemo(
@@ -366,7 +389,10 @@ function SkyDome({
       uCloudCover: { value: cloudCover },
       uNight: { value: night },
       uSunset: { value: sunset },
-      uTime: { value: 0 }
+      uTime: { value: 0 },
+      uDeepNight: { value: deepNight },
+      uMoonVis: { value: moonVis },
+      uGodRay: { value: godRay }
     }),
     []
   )
@@ -384,6 +410,9 @@ function SkyDome({
     u.uCloudCover.value = cloudCover
     u.uNight.value = night
     u.uSunset.value = sunset
+    u.uDeepNight.value = deepNight
+    u.uMoonVis.value = moonVis
+    u.uGodRay.value = godRay
     u.uTime.value += delta
   })
 
@@ -826,6 +855,195 @@ function SceneFog({ enabled, color, density }) {
   return null
 }
 
+function SceneExposure({ exposure = 1 }) {
+  const { gl } = useThree()
+  useLayoutEffect(() => {
+    gl.toneMapping = THREE.ACESFilmicToneMapping
+    gl.toneMappingExposure = Math.min(1.5, Math.max(0.25, Number(exposure) || 1))
+  }, [gl, exposure])
+  return null
+}
+
+function makeSmokeTexture() {
+  const canvas = document.createElement('canvas')
+  canvas.width = 64
+  canvas.height = 64
+  const ctx = canvas.getContext('2d')
+  const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30)
+  g.addColorStop(0, 'rgba(255,255,255,0.55)')
+  g.addColorStop(0.45, 'rgba(255,255,255,0.18)')
+  g.addColorStop(1, 'rgba(255,255,255,0)')
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, 64, 64)
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.needsUpdate = true
+  return tex
+}
+
+let cachedSmokeTex = null
+function getSmokeTexture() {
+  if (!cachedSmokeTex) cachedSmokeTex = makeSmokeTexture()
+  return cachedSmokeTex
+}
+
+/**
+ * Fumaça lenta no mundo — “volume” barato perto dos focos.
+ */
+function SmokeParticles({ intensity = 0.45, color = '#a8b0bc', lights = [] }) {
+  const pointsRef = useRef()
+  const amount = Math.max(0.05, Math.min(1, intensity))
+  const count = Math.floor(280 + amount * 720)
+  const spread = 42
+  const height = 14
+
+  const tint = useMemo(() => {
+    const spots = (lights || []).filter(
+      (l) => l && (l.type === 'spot' || l.type === 'point') && (l.intensity || 0) > 0.05
+    )
+    if (!spots.length) return color
+    const c = new THREE.Color(color)
+    const mix = new THREE.Color(spots[0].color || '#ffc080')
+    return `#${c.lerp(mix, 0.45).getHexString()}`
+  }, [color, lights])
+
+  const { positions, velocities } = useMemo(() => {
+    const pos = new Float32Array(count * 3)
+    const vel = new Float32Array(count * 3)
+    for (let i = 0; i < count; i += 1) {
+      pos[i * 3] = (Math.random() - 0.5) * spread
+      pos[i * 3 + 1] = Math.random() * height
+      pos[i * 3 + 2] = (Math.random() - 0.5) * spread
+      vel[i * 3] = (Math.random() - 0.5) * 0.35
+      vel[i * 3 + 1] = 0.15 + Math.random() * 0.45
+      vel[i * 3 + 2] = (Math.random() - 0.5) * 0.35
+    }
+    return { positions: pos, velocities: vel }
+  }, [count, spread, height])
+
+  const geom = useMemo(() => {
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+    return g
+  }, [positions])
+
+  const map = useMemo(() => getSmokeTexture(), [])
+
+  useFrame((_, delta) => {
+    const pts = pointsRef.current
+    if (!pts) return
+    const arr = pts.geometry.attributes.position.array
+    for (let i = 0; i < count; i += 1) {
+      arr[i * 3] += velocities[i * 3] * delta
+      arr[i * 3 + 1] += velocities[i * 3 + 1] * amount * delta
+      arr[i * 3 + 2] += velocities[i * 3 + 2] * delta
+      if (arr[i * 3 + 1] > height) {
+        arr[i * 3] = (Math.random() - 0.5) * spread
+        arr[i * 3 + 1] = 0
+        arr[i * 3 + 2] = (Math.random() - 0.5) * spread
+      }
+    }
+    pts.geometry.attributes.position.needsUpdate = true
+  })
+
+  return (
+    <points ref={pointsRef} geometry={geom} frustumCulled={false} position={[0, 0.4, 0]}>
+      <pointsMaterial
+        map={map}
+        color={tint}
+        size={1.1 + amount * 2.2}
+        sizeAttenuation
+        transparent
+        opacity={0.12 + amount * 0.28}
+        depthWrite={false}
+        blending={THREE.AdditiveBlending}
+        alphaTest={0.01}
+        fog
+      />
+    </points>
+  )
+}
+
+function SpotLightWithTarget({ light }) {
+  const lightRef = useRef(null)
+  const targetRef = useRef(null)
+  const pos = light.position || { x: 0, y: 5, z: 0 }
+  const target = light.target || { x: pos.x ?? 0, y: 0, z: pos.z ?? 0 }
+  const intensity = Math.max(0, Number(light.intensity) || 0)
+
+  useLayoutEffect(() => {
+    const spot = lightRef.current
+    const aim = targetRef.current
+    if (!spot || !aim) return undefined
+    spot.target = aim
+    // Garante que o alvo está na cena (matrixWorld atualiza)
+    if (aim.parent == null && spot.parent) {
+      spot.parent.add(aim)
+    }
+    return undefined
+  }, [light.id, target.x, target.y, target.z])
+
+  return (
+    <>
+      <spotLight
+        ref={lightRef}
+        position={[pos.x ?? 0, pos.y ?? 5, pos.z ?? 0]}
+        intensity={intensity}
+        color={light.color || '#ffd9a8'}
+        distance={Math.max(2, Number(light.distance) || 28)}
+        angle={Math.max(0.05, Number(light.angle) || 0.45)}
+        penumbra={Math.min(1, Math.max(0, Number(light.penumbra) || 0.45))}
+        decay={2}
+        castShadow={Boolean(light.castShadow)}
+      />
+      <object3D
+        ref={targetRef}
+        position={[target.x ?? 0, target.y ?? 0, target.z ?? 0]}
+      />
+    </>
+  )
+}
+
+function SceneFocusLights({ lights }) {
+  const list = Array.isArray(lights) ? lights.slice(0, 5) : []
+  return (
+    <>
+      {list.map((light) => {
+        if (!light?.id) return null
+        const pos = light.position || { x: 0, y: 4, z: 0 }
+        const color = light.color || '#ffd9a8'
+        const intensity = Math.max(0, Number(light.intensity) || 0)
+        if (light.type === 'directional') {
+          return (
+            <directionalLight
+              key={light.id}
+              position={[pos.x ?? 0, pos.y ?? 8, pos.z ?? 4]}
+              intensity={intensity}
+              color={color}
+              castShadow={Boolean(light.castShadow)}
+            />
+          )
+        }
+        if (light.type === 'spot') {
+          return <SpotLightWithTarget key={light.id} light={light} />
+        }
+        return (
+          <pointLight
+            key={light.id}
+            position={[pos.x ?? 0, pos.y ?? 3, pos.z ?? 0]}
+            intensity={intensity}
+            color={color}
+            distance={Math.max(2, Number(light.distance) || 22)}
+            decay={2}
+            castShadow={Boolean(light.castShadow)}
+          />
+        )
+      })}
+    </>
+  )
+}
+
+
+
 /**
  * Aplica céu, névoa, luzes, clima e aurora a partir de map.atmosphere.
  */
@@ -844,43 +1062,69 @@ export function SceneAtmosphere({ atmosphere }) {
   const isDusk = cfg.dayState === 'dusk'
   const isDawn = cfg.dayState === 'dawn'
   const isNight = cfg.dayState === 'night'
+  const deepNight = isNight && Boolean(cfg.deepNight)
 
   const nightDarkness = Math.min(1, Math.max(0, Number(cfg.nightDarkness) || 0))
   const moonIntensity = Math.max(0, Number(cfg.moonIntensity) || 0)
-  // 1 = sem corte · ~0.12 = noite bem fechada
-  const nightLift = isNight ? 1 - nightDarkness * 0.88 : 1
+  const fillLight = Math.min(
+    1,
+    Math.max(0, cfg.fillLight === undefined || cfg.fillLight === null ? (deepNight ? 0 : 1) : Number(cfg.fillLight))
+  )
+  const iblStrength = Math.min(
+    2,
+    Math.max(0, cfg.iblStrength === undefined || cfg.iblStrength === null ? 1 : Number(cfg.iblStrength))
+  )
+  const exposure = Math.min(
+    1.5,
+    Math.max(0.25, cfg.exposure === undefined || cfg.exposure === null ? 1 : Number(cfg.exposure))
+  )
+  const godRaySky = Math.min(
+    1,
+    Math.max(0, cfg.godRaySky === undefined || cfg.godRaySky === null ? 0.35 : Number(cfg.godRaySky))
+  )
+
+  // deepNight: nightLift pode ir a 0; senão piso antigo ~0.12
+  const nightLift = isNight
+    ? deepNight
+      ? (1 - nightDarkness) * fillLight
+      : (1 - nightDarkness * 0.88) * fillLight
+    : 1
+
+  const darkAmt = deepNight ? Math.min(1, nightDarkness * 0.92 + 0.35) : nightDarkness * 0.55
 
   // Paleta do estado do dia + skyColor do usuário (presets atualizam os dois)
   const skyZenith = isNight
-    ? darkenHex(mixHex(day.zenith, cfg.skyColor, 0.22), nightDarkness * 0.55)
+    ? darkenHex(mixHex(day.zenith, cfg.skyColor, 0.22), darkAmt)
     : isDusk || isDawn
       ? mixHex(day.zenith, cfg.skyColor, 0.18)
       : mixHex(day.zenith, cfg.skyColor, 0.55)
   const skyMid = weather.stormBlend > 0
     ? mixHex(day.mid, cfg.stormColor, weather.stormBlend * 0.45)
     : isNight
-      ? darkenHex(mixHex(day.mid, cfg.skyColor, 0.28), nightDarkness * 0.45)
+      ? darkenHex(mixHex(day.mid, cfg.skyColor, 0.28), darkAmt * 0.9)
       : isDusk || isDawn
         ? mixHex(day.mid, cfg.skyColor, 0.25)
         : mixHex(day.mid, cfg.skyColor, 0.2)
   const skyHorizon = weather.stormBlend > 0
     ? mixHex(day.horizon, cfg.stormColor, weather.stormBlend * 0.35)
     : isNight
-      ? darkenHex(mixHex(day.horizon, cfg.skyColor, 0.2), nightDarkness * 0.4)
+      ? darkenHex(mixHex(day.horizon, cfg.skyColor, 0.2), darkAmt * 0.85)
       : isDusk || isDawn
         ? mixHex(day.horizon, cfg.skyColor, 0.55)
         : mixHex(day.horizon, cfg.skyColor, 0.15)
   const skyGround = weather.stormBlend > 0
     ? mixHex(day.ground, cfg.stormColor, weather.stormBlend * 0.4)
     : isNight
-      ? darkenHex(day.ground, nightDarkness * 0.5)
+      ? darkenHex(day.ground, Math.min(1, darkAmt + 0.15))
       : day.ground
+
+  const bgColor = deepNight ? darkenHex(skyZenith, 0.75) : skyZenith
 
   const fogColor =
     weather.stormBlend > 0
       ? mixHex(cfg.fogColor, cfg.stormColor, weather.stormBlend)
       : isNight
-        ? darkenHex('#243048', nightDarkness * 0.5)
+        ? darkenHex(cfg.fogColor || '#243048', deepNight ? 0.7 : nightDarkness * 0.5)
         : isDusk
           ? mixHex(cfg.fogColor, skyHorizon, 0.35)
           : cfg.fogColor
@@ -900,28 +1144,30 @@ export function SceneAtmosphere({ atmosphere }) {
     (1 + precipBoost * 0.85)
 
   const hemiSky = isNight
-    ? darkenHex('#8a9ccc', nightDarkness * 0.45)
+    ? darkenHex('#8a9ccc', deepNight ? 0.85 : nightDarkness * 0.45)
     : day.warmTint
       ? mixHex(cfg.ambientTone, day.warmTint, isDusk ? 0.45 : 0.35)
       : cfg.ambientTone
   const hemiGround = darkenHex(
     isNight ? '#5a6680' : cfg.ambientTone,
-    isNight ? 0.55 + nightDarkness * 0.25 : 0.55
+    isNight ? (deepNight ? 0.9 : 0.55 + nightDarkness * 0.25) : 0.55
   )
 
   const nightAmbient = ambientIntensity * nightLift
-  const nightHemi = (0.85 * day.ambientMult) * nightLift
+  const nightHemi = 0.85 * day.ambientMult * nightLift
   const nightMoon =
-    moonIntensity * (0.55 + (1 - nightDarkness) * 0.45) * nightLift
+    moonIntensity * (0.55 + (1 - nightDarkness) * 0.45) * (deepNight ? 1 : nightLift || 1)
 
-  // Estrelas só de noite; crepúsculo não conta como noite
   const nightFactor = isNight ? 1 : 0
   const sunsetFactor = isDusk ? 1 : isDawn ? 0.65 : 0
+  const deepNightFactor = deepNight ? Math.min(1, 0.55 + nightDarkness * 0.45) : 0
+  const moonVis = isNight
+    ? Math.min(1, moonIntensity / 1.2) * (1 - deepNightFactor * 0.95)
+    : 0
 
   const showRain = cfg.weather === 'rain' || cfg.weather === 'storm'
   const showSnow = cfg.weather === 'snow'
   const isStorm = cfg.weather === 'storm'
-  // tempestade: chuva mais densa + raios sempre disponíveis
   const rainAmount = isStorm
     ? Math.min(1, cfg.rainIntensity * 1.1 + 0.25)
     : cfg.rainIntensity
@@ -932,36 +1178,53 @@ export function SceneAtmosphere({ atmosphere }) {
     : cfg.lightningIntensity
   const heavyRain = showRain && rainAmount > 0.55
 
-  const sunColor = isDusk
-    ? '#ff9a50'
-    : isDawn
-      ? '#ffe0b0'
-      : day.warmTint || '#fff6d6'
+  const keySunColor = isNight
+    ? cfg.moonColor || '#b4c4ff'
+    : cfg.sunColor ||
+      (isDusk ? '#ff9a50' : isDawn ? '#ffe0b0' : day.warmTint || '#fff6d6')
+
+  const skySunColor = isNight
+    ? cfg.moonColor || '#b4c4ff'
+    : isDusk
+      ? '#ff9a50'
+      : isDawn
+        ? '#ffe0b0'
+        : cfg.sunColor || day.warmTint || '#fff6d6'
+
+  const dirColor = isNight
+    ? cfg.moonColor || '#b4c4ff'
+    : cfg.sunColor || day.warmTint || '#ffffff'
+
+  const hemiDay = 0.55 * day.ambientMult
+  const iblBase = isNight ? 0.35 * nightLift : 0.75
+  const sceneLights = Array.isArray(cfg.lights) ? cfg.lights : []
 
   return (
     <>
-      <color attach="background" args={[skyZenith]} />
+      <SceneExposure exposure={exposure} />
+      <color attach="background" args={[bgColor]} />
       <SceneFog enabled={cfg.fogEnabled} color={fogColor} density={fogDensity} />
 
       <hemisphereLight
         color={hemiSky}
         groundColor={hemiGround}
-        intensity={isNight ? nightHemi : 0.55 * day.ambientMult}
+        intensity={isNight ? nightHemi : hemiDay}
       />
       <ambientLight
         intensity={isNight ? nightAmbient : ambientIntensity}
         color={
           isNight
-            ? darkenHex(mixHex(cfg.ambientTone, '#a8b8e8', 0.35), nightDarkness * 0.35)
+            ? darkenHex(
+                mixHex(cfg.ambientTone, '#a8b8e8', 0.35),
+                deepNight ? 0.75 : nightDarkness * 0.35
+              )
             : cfg.ambientTone
         }
       />
       <directionalLight
         position={day.sunPos}
         intensity={
-          isNight
-            ? nightMoon
-            : sunIntensity * (1 - precipBoost * 0.35)
+          isNight ? nightMoon : sunIntensity * (1 - precipBoost * 0.35)
         }
         castShadow={!isNight}
         shadow-mapSize-width={2048}
@@ -972,8 +1235,10 @@ export function SceneAtmosphere({ atmosphere }) {
         shadow-camera-top={80}
         shadow-camera-bottom={-80}
         shadow-bias={-0.0002}
-        color={isNight ? '#b4c4ff' : (day.warmTint || '#ffffff')}
+        color={dirColor}
       />
+
+      <SceneFocusLights lights={sceneLights} />
 
       <SceneIBL
         zenith={skyZenith}
@@ -981,9 +1246,17 @@ export function SceneAtmosphere({ atmosphere }) {
         horizon={skyHorizon}
         ground={skyGround}
         sunDir={day.sunPos}
-        sunColor={sunColor}
-        intensity={isNight ? 0.35 * nightLift : 0.75}
+        sunColor={keySunColor}
+        intensity={iblBase * iblStrength}
       />
+
+      {cfg.smokeEnabled && (
+        <SmokeParticles
+          intensity={cfg.smokeIntensity}
+          color={cfg.smokeColor}
+          lights={sceneLights}
+        />
+      )}
 
       <CameraAnchor>
         <SkyDome
@@ -993,7 +1266,7 @@ export function SceneAtmosphere({ atmosphere }) {
           horizon={skyHorizon}
           ground={skyGround}
           sunDir={day.sunPos}
-          sunColor={sunColor}
+          sunColor={skySunColor}
           sunIntensity={
             isNight
               ? 0
@@ -1006,9 +1279,12 @@ export function SceneAtmosphere({ atmosphere }) {
           }
           night={nightFactor}
           sunset={sunsetFactor}
+          deepNight={deepNightFactor}
+          moonVis={moonVis}
+          godRay={godRaySky}
         />
 
-        {cfg.auroraEnabled && (
+        {cfg.auroraEnabled && !deepNight && (
           <AuroraDome
             colorA={cfg.auroraColorA}
             colorB={cfg.auroraColorB}
@@ -1039,7 +1315,7 @@ export function SceneAtmosphere({ atmosphere }) {
         )}
 
         <LightningFX
-          enabled={showLightning}
+          enabled={showLightning && !deepNight}
           intensity={lightningPower}
           stormColor={cfg.stormColor}
         />
@@ -1047,5 +1323,6 @@ export function SceneAtmosphere({ atmosphere }) {
     </>
   )
 }
+
 
 export default SceneAtmosphere

@@ -9,6 +9,7 @@ import {
   revokeAssetUrl
 } from '../services/assetService'
 import { OBJECT_TYPES, PLAYER_COLORS, TOKEN_COLORS } from '../config/game'
+import { getSmokePreset } from '../config/smokePresets'
 import {
   applyActiveSprite,
   collectSpriteUrls,
@@ -18,6 +19,52 @@ import {
 } from '../utils/spriteVariants'
 import { cameraPoseRef } from '../utils/cameraPoseRef'
 
+/** Listeners de socket → store (câmera da TV, etc.) */
+let multiplayerUnbind = null
+
+function clearMultiplayerBindings() {
+  if (typeof multiplayerUnbind === 'function') {
+    multiplayerUnbind()
+    multiplayerUnbind = null
+  }
+}
+
+function bindMultiplayerDirector(set) {
+  clearMultiplayerBindings()
+  if (typeof window === 'undefined') return
+
+  const onAction = (event) => {
+    const detail = event?.detail
+    if (!detail) return
+    const action = detail.action
+    const data = detail.data || {}
+
+    if (action === 'director-claim' && data.directorId) {
+      set((state) => ({
+        ui: { ...state.ui, directorId: data.directorId }
+      }))
+      return
+    }
+
+    if (action === 'director-pose' && data.pose) {
+      const pose = data.pose
+      if (typeof pose.x !== 'number' || typeof pose.z !== 'number') return
+      set((state) => ({
+        ui: {
+          ...state.ui,
+          directorPose: {
+            ...pose,
+            tick: (state.ui.directorPose?.tick || 0) + 1
+          }
+        }
+      }))
+    }
+  }
+
+  window.addEventListener('player:action', onAction)
+  multiplayerUnbind = () => window.removeEventListener('player:action', onAction)
+}
+
 const DEFAULT_ENVIRONMENT = {
   format: 'fbx',
   name: '',
@@ -26,6 +73,15 @@ const DEFAULT_ENVIRONMENT = {
   scale: 0.01,
   position: { x: 0, y: 0, z: 0 },
   rotationY: 0
+}
+
+export const DEFAULT_POST = {
+  enabled: true,
+  bloom: 0.08,
+  vignette: 0.18,
+  chromaticAberration: 0.0004,
+  saturation: 0,
+  contrast: 0
 }
 
 export const DEFAULT_ATMOSPHERE = {
@@ -51,6 +107,8 @@ export const DEFAULT_ATMOSPHERE = {
   nightDarkness: 0.35,
   /** Intensidade da “lua” (luz direcional à noite) */
   moonIntensity: 0.55,
+  /** Pós-processamento (bloom, vinheta, etc.) */
+  post: { ...DEFAULT_POST },
   skyPreset: null,
   presetTick: 0
 }
@@ -139,13 +197,9 @@ export const useGameStore = create(
         mapData: null,
         objects: [],
 
-        /** Pastas da biblioteca de tokens */
-        tokenFolders: [
-          { id: 'folder-npcs', name: 'NPCs', parentId: null },
-          { id: 'folder-players', name: 'Players', parentId: null },
-          { id: 'folder-criaturas', name: 'Criaturas', parentId: null },
-          { id: 'folder-animais', name: 'Animais', parentId: null }
-        ],
+        /** Pastas da biblioteca de tokens (vazio — o mestre cria as que quiser) */
+        tokenFolders: [],
+
         
         // UI
         ui: {
@@ -154,6 +208,10 @@ export const useGameStore = create(
           showChat: true,
           selectedTool: 'select',
           selectedTokenId: null,
+          /** Seleção múltipla de tokens (NPC); selectedTokenId = último da lista */
+          selectedTokenIds: [],
+          /** Foco de luz selecionado (atmosphere.lights id) */
+          selectedLightId: null,
           placeTokenMode: false,
           /** Clique no chão para o token andar até o ponto */
           walkTokenMode: false,
@@ -164,6 +222,8 @@ export const useGameStore = create(
           tokenDragging: false,
           /** Modo do gizmo 3D: translate | rotate | scale */
           transformMode: 'translate',
+          /** Snap (ímã) no gizmo — off por padrão (movimento suave) */
+          transformSnap: false,
           /** Pedido de teleporte da câmera (tick força reaplicação) */
           cameraGoTo: null,
           /** Overlay de interação (documento / ficha) */
@@ -181,7 +241,17 @@ export const useGameStore = create(
             environment: true,
             tokens: true,
             objects: true
-          }
+          },
+          /** Papel na sessão: master | player | spectator */
+          viewRole: 'master',
+          /** Esconde chrome (mestre / TV) */
+          uiHidden: false,
+          /** Quem manda a câmera pra TV */
+          directorId: null,
+          /** Última pose do diretor (telespectador) */
+          directorPose: null,
+          /** Pilha de undo do editor */
+          undoStack: []
         },
         
         // Conexão
@@ -229,6 +299,10 @@ export const useGameStore = create(
               error: connected ? null : errorMessage
             }
           })
+
+          if (connected) {
+            bindMultiplayerDirector(set)
+          }
 
           return true
         },
@@ -356,16 +430,52 @@ export const useGameStore = create(
         leaveRoom: () => {
           const { currentRoom } = get()
           if (currentRoom) {
-            multiplayerService.leaveRoom()
-            roomService.saveRoomState(currentRoom.id)
+            try {
+              multiplayerService.leaveRoom()
+            } catch {
+              /* ignore */
+            }
+            try {
+              roomService.saveRoomState(currentRoom.id)
+            } catch {
+              /* ignore */
+            }
           }
-          set({ currentRoom: null, players: {}, objects: [] })
+          try {
+            multiplayerService.disconnect()
+          } catch {
+            /* ignore */
+          }
+          clearMultiplayerBindings()
+          set((state) => ({
+            currentRoom: null,
+            players: {},
+            objects: [],
+            currentPlayer: null,
+            connection: {
+              isConnected: false,
+              isConnecting: false,
+              error: null
+            },
+            ui: {
+              ...state.ui,
+              showEditor: false,
+              uiHidden: false,
+              viewRole: 'master',
+              directorId: null,
+              directorPose: null,
+              undoStack: [],
+              selectedTokenId: null,
+              selectedTokenIds: []
+            }
+          }))
         },
 
         /**
          * Atualiza os dados da sala
          */
         updateRoom: (updates) => {
+
           set(state => ({
             currentRoom: state.currentRoom ? { 
               ...state.currentRoom, 
@@ -428,13 +538,39 @@ export const useGameStore = create(
         /**
          * Atualiza a atmosfera da sala atual (luz, clima, névoa, aurora)
          */
+        /**
+         * Seleciona um foco de luz (ou null). Limpa seleção de token.
+         */
+        selectLight: (lightId) => {
+          if (lightId && typeof document !== 'undefined' && document.pointerLockElement) {
+            document.exitPointerLock?.()
+          }
+          const now =
+            typeof performance !== 'undefined' ? performance.now() : Date.now()
+          set((state) => ({
+            ui: {
+              ...state.ui,
+              selectedLightId: lightId || null,
+              selectedTokenId: lightId ? null : state.ui.selectedTokenId,
+              selectedTokenIds: lightId ? [] : state.ui.selectedTokenIds,
+              suppressCameraLockUntil: lightId ? now + 450 : state.ui.suppressCameraLockUntil
+            }
+          }))
+        },
+
         setRoomAtmosphere: (atmosphere) => {
           set(state => {
             if (!state.currentRoom) return state
+            const prev = state.currentRoom.map?.atmosphere || {}
             const nextAtmosphere = {
               ...DEFAULT_ATMOSPHERE,
-              ...state.currentRoom.map?.atmosphere,
-              ...atmosphere
+              ...prev,
+              ...atmosphere,
+              post: {
+                ...DEFAULT_POST,
+                ...(prev.post || {}),
+                ...(atmosphere?.post || {})
+              }
             }
             return {
               currentRoom: {
@@ -570,6 +706,7 @@ export const useGameStore = create(
             ui: {
               ...state.ui,
               selectedTokenId: token.id,
+              selectedTokenIds: [token.id],
               placeTokenMode: true,
               selectedTool: 'token'
             }
@@ -621,6 +758,7 @@ export const useGameStore = create(
               ...state.ui,
               showEditor: openEditor ? true : state.ui.showEditor,
               selectedTokenId: prop.id,
+              selectedTokenIds: [],
               placeTokenMode: false,
               transformMode: state.ui.transformMode || 'translate',
               selectedTool: 'select'
@@ -689,6 +827,7 @@ export const useGameStore = create(
               ...state.ui,
               showEditor: true,
               selectedTokenId: door.id,
+              selectedTokenIds: [],
               placeTokenMode: false,
               transformMode: state.ui.transformMode || 'translate',
               selectedTool: 'select'
@@ -1131,29 +1270,65 @@ export const useGameStore = create(
         /**
          * Seleciona um token, o ambiente ('environment') ou null.
          * Ao selecionar no mapa, suprime pointer-lock do mesmo clique.
+         * @param {string|null} tokenId
+         * @param {{ mode?: 'replace'|'toggle' }} [options]
+         *   - replace (default): só este id
+         *   - toggle: Ctrl/Cmd — adiciona/remove (só NPCs reais; env/player = replace)
          */
-        selectToken: (tokenId) => {
+        selectToken: (tokenId, options = {}) => {
+          const mode = options?.mode === 'toggle' ? 'toggle' : 'replace'
           const isEnv = tokenId === 'environment'
+          const isPlayer = Boolean(tokenId && String(tokenId).startsWith('player:'))
+          const multiOk = Boolean(tokenId) && !isEnv && !isPlayer
+
           if (tokenId && typeof document !== 'undefined' && document.pointerLockElement) {
             document.exitPointerLock?.()
           }
           set((state) => {
             const walk = state.ui?.tokenWalk
+            const prevIds = Array.isArray(state.ui?.selectedTokenIds)
+              ? state.ui.selectedTokenIds
+              : []
+            let nextIds = []
+            let nextId = tokenId
+
+            if (!tokenId) {
+              nextIds = []
+              nextId = null
+            } else if (mode === 'toggle' && multiOk) {
+              if (prevIds.includes(tokenId)) {
+                nextIds = prevIds.filter((id) => id !== tokenId)
+                nextId = nextIds.length ? nextIds[nextIds.length - 1] : null
+              } else {
+                nextIds = [...prevIds.filter((id) => id !== 'environment' && !String(id).startsWith('player:')), tokenId]
+                nextId = tokenId
+              }
+            } else if (multiOk) {
+              nextIds = [tokenId]
+              nextId = tokenId
+            } else {
+              // environment / player: seleção única
+              nextIds = []
+              nextId = tokenId
+            }
+
             const clearWalk =
-              !tokenId || isEnv || (walk && walk.tokenId !== tokenId)
+              !nextId || isEnv || (walk && walk.tokenId !== nextId)
             const now =
               typeof performance !== 'undefined' ? performance.now() : Date.now()
             return {
               ui: {
                 ...state.ui,
-                selectedTokenId: tokenId,
+                selectedTokenId: nextId,
+                selectedTokenIds: nextIds,
+                selectedLightId: nextId ? null : state.ui.selectedLightId,
                 // Evita que o click do token peça pointer-lock na hora
-                suppressCameraLockUntil: tokenId ? now + 450 : state.ui.suppressCameraLockUntil,
-                placeTokenMode: tokenId && !isEnv ? state.ui.placeTokenMode : false,
-                walkTokenMode: tokenId && !isEnv ? state.ui.walkTokenMode : false,
+                suppressCameraLockUntil: nextId ? now + 450 : state.ui.suppressCameraLockUntil,
+                placeTokenMode: nextId && !isEnv ? state.ui.placeTokenMode : false,
+                walkTokenMode: nextId && !isEnv ? state.ui.walkTokenMode : false,
                 tokenWalk: clearWalk ? null : walk,
                 selectedTool:
-                  tokenId &&
+                  nextId &&
                   !isEnv &&
                   (state.ui.placeTokenMode || state.ui.walkTokenMode)
                     ? 'token'
@@ -1162,6 +1337,64 @@ export const useGameStore = create(
             }
           })
         },
+
+        /**
+         * Seleção por intervalo (Shift+clique na lista de NPCs).
+         * @param {string[]} orderedIds — ids na ordem visual da lista
+         * @param {string} toId — id clicado
+         */
+        selectTokenRange: (orderedIds, toId) => {
+          if (!toId || !Array.isArray(orderedIds) || !orderedIds.length) return
+          const list = orderedIds.filter(Boolean)
+          const toIndex = list.indexOf(toId)
+          if (toIndex < 0) return
+
+          const state = get()
+          const prevIds = Array.isArray(state.ui?.selectedTokenIds)
+            ? state.ui.selectedTokenIds
+            : []
+          const anchorId =
+            (state.ui?.selectedTokenId && list.includes(state.ui.selectedTokenId)
+              ? state.ui.selectedTokenId
+              : null) ||
+            prevIds.find((id) => list.includes(id)) ||
+            list[0]
+          const fromIndex = Math.max(0, list.indexOf(anchorId))
+          const start = Math.min(fromIndex, toIndex)
+          const end = Math.max(fromIndex, toIndex)
+          const range = list.slice(start, end + 1)
+          if (!range.length) return
+
+          if (typeof document !== 'undefined' && document.pointerLockElement) {
+            document.exitPointerLock?.()
+          }
+          const now =
+            typeof performance !== 'undefined' ? performance.now() : Date.now()
+          set((s) => ({
+            ui: {
+              ...s.ui,
+              selectedTokenIds: range,
+              selectedTokenId: toId,
+              suppressCameraLockUntil: now + 450,
+              placeTokenMode: false,
+              walkTokenMode: false,
+              tokenWalk: null,
+              selectedTool: 'select'
+            }
+          }))
+        },
+
+        /**
+         * Remove vários objetos (lote).
+         * @param {string[]} ids
+         */
+        removeObjects: (ids) => {
+          const list = Array.isArray(ids) ? ids.filter(Boolean) : []
+          for (const id of list) {
+            get().removeObject(id)
+          }
+        },
+
 
         /**
          * Define o modo do gizmo (mover / rotacionar / escalar)
@@ -1233,39 +1466,193 @@ export const useGameStore = create(
         },
 
         /**
-         * Vai até um token, jogador (player:id) ou objeto pelo id.
+         * Vai até um token/jogador/objeto em enquadramento 3ª pessoa (atrás → frente).
          */
         goToObject: (targetId) => {
           if (!targetId) return
           const state = get()
           let targetPos = null
+          let rotY = 0
 
           if (String(targetId).startsWith('player:')) {
             const playerId = String(targetId).slice('player:'.length)
             const player = state.players?.[playerId]
             targetPos = player?.position || null
+            rotY = Number(player?.rotation?.y) || 0
           } else {
             const obj = (state.objects || []).find((o) => o.id === targetId)
             targetPos = obj?.position || null
+            rotY = Number(obj?.rotation?.y) || 0
           }
 
           if (!targetPos) return
 
-          const standOff = 2.5
+          // Forward no plano XZ (rotation.y = 0 → −Z)
+          const fx = Math.sin(rotY)
+          const fz = -Math.cos(rotY)
+          const behind = 2.8
+          const lookAhead = 2.5
+          const px = Number(targetPos.x) || 0
+          const py = Number(targetPos.y) || 0
+          const pz = Number(targetPos.z) || 0
+
           get().goToPosition(
             {
-              x: (targetPos.x || 0),
-              y: 1.6,
-              z: (targetPos.z || 0) + standOff
+              x: px - fx * behind,
+              y: 1.75,
+              z: pz - fz * behind
             },
             {
-              x: targetPos.x || 0,
-              y: (targetPos.y || 0) + 0.5,
-              z: targetPos.z || 0
+              x: px + fx * lookAhead,
+              y: py + 1.2,
+              z: pz + fz * lookAhead
             }
           )
           get().selectToken(targetId)
         },
+
+
+        /**
+         * Teleporta a câmera perto do ambiente / centro do mapa.
+         */
+        goToMap: () => {
+          const env = get().currentRoom?.map?.environment
+          const pos = env?.position || { x: 0, y: 0, z: 0 }
+          const cx = Number(pos.x) || 0
+          const cz = Number(pos.z) || 0
+          get().goToPosition(
+            { x: cx, y: 1.6, z: cz + 8 },
+            { x: cx, y: 0.5, z: cz }
+          )
+        },
+
+        /**
+         * Traz o objeto selecionado para a frente da câmera (~2.5 m).
+         */
+        pullObjectToView: (targetId) => {
+          const id = targetId || get().ui?.selectedTokenId
+          if (!id || id === 'environment' || String(id).startsWith('player:')) return null
+          const obj = (get().objects || []).find((o) => o.id === id)
+          if (!obj) return null
+
+          const pose = cameraPoseRef.current
+          if (!pose || typeof pose.x !== 'number') return null
+
+          const look = pose.lookAt || { x: pose.x, y: pose.y, z: pose.z - 1 }
+          const dx = look.x - pose.x
+          const dy = look.y - pose.y
+          const dz = look.z - pose.z
+          const len = Math.hypot(dx, dy, dz) || 1
+          const dist = 2.5
+          const nextPos = {
+            x: pose.x + (dx / len) * dist,
+            y:
+              obj.type === OBJECT_TYPES.DOOR || obj.type === OBJECT_TYPES.TOKEN
+                ? 0
+                : Math.max(0, pose.y + (dy / len) * dist - 0.4),
+            z: pose.z + (dz / len) * dist
+          }
+
+          get().pushUndo({
+            type: 'object-transform',
+            objectId: id,
+            before: {
+              position: { ...(obj.position || { x: 0, y: 0, z: 0 }) }
+            }
+          })
+          get().updateObject(id, { position: nextPos })
+          get().selectToken(id)
+          return nextPos
+        },
+
+        /**
+         * Duplica token/prop/porta/fumaça selecionado com leve offset.
+         */
+        duplicateObject: (targetId) => {
+          const id = targetId || get().ui?.selectedTokenId
+          if (!id || id === 'environment' || String(id).startsWith('player:')) return null
+          const src = (get().objects || []).find((o) => o.id === id)
+          if (!src) return null
+
+          const clone = {
+            ...JSON.parse(JSON.stringify(src)),
+            id: createId(),
+            position: {
+              x: (Number(src.position?.x) || 0) + 0.75,
+              y: Number(src.position?.y) || 0,
+              z: (Number(src.position?.z) || 0) + 0.75
+            }
+          }
+          if (clone.properties?.name) {
+            clone.properties.name = `${clone.properties.name} (cópia)`
+          }
+
+          get().addObject(clone)
+          get().pushUndo({ type: 'object-add', objectId: clone.id })
+          get().selectToken(clone.id)
+          return clone
+        },
+
+        /**
+         * Fumaça colocável no mapa (além da fumaça global do clima).
+         * @param {{ x:number, y?:number, z:number } | string | null} [positionOrType]
+         * @param {string} [smokeTypeArg]
+         */
+        addSmokeFx: (positionOrType, smokeTypeArg) => {
+          let position = null
+          let smokeType = 'cinza'
+          if (typeof positionOrType === 'string') {
+            smokeType = positionOrType
+          } else if (positionOrType && typeof positionOrType === 'object') {
+            if (positionOrType.smokeType) smokeType = positionOrType.smokeType
+            if (typeof positionOrType.x === 'number') position = positionOrType
+          }
+          if (typeof smokeTypeArg === 'string') smokeType = smokeTypeArg
+
+          const preset = getSmokePreset(smokeType)
+          smokeType = preset.id
+
+          const pose = position || cameraPoseRef.current
+          const used = (get().objects || []).filter(
+            (o) => o.type === OBJECT_TYPES.FX_SMOKE
+          ).length
+          const smoke = {
+            id: createId(),
+            type: OBJECT_TYPES.FX_SMOKE,
+            position: {
+              x: Number(pose?.x) || 0,
+              y: Math.max(0.2, Number(pose?.y) - 0.8 || 0.5),
+              z: (Number(pose?.z) || 0) - 2
+            },
+            rotation: { x: 0, y: 0, z: 0 },
+            scale: { x: 1, y: 1, z: 1 },
+            visible: true,
+            properties: {
+              name: used
+                ? `${preset.label} ${used + 1}`
+                : `Fumaça ${preset.label}`,
+              kind: 'fx-smoke',
+              smokeType,
+              color: preset.color,
+              intensity: preset.intensity,
+              size: preset.size
+            }
+          }
+          get().addObject(smoke)
+          get().pushUndo({ type: 'object-add', objectId: smoke.id })
+          set((state) => ({
+            ui: {
+              ...state.ui,
+              showEditor: true,
+              selectedTokenId: smoke.id,
+              selectedTokenIds: [],
+              transformMode: 'translate',
+              selectedTool: 'select'
+            }
+          }))
+          return smoke
+        },
+
 
         /**
          * @returns {array}
@@ -1568,12 +1955,15 @@ export const useGameStore = create(
             if (state.ui.showEditor === next) return state
             const hasEnv = Boolean(state.currentRoom?.map?.environment?.objectUrl)
             let selectedTokenId = state.ui.selectedTokenId
+            let selectedTokenIds = state.ui.selectedTokenIds || []
             if (next && hasEnv && !selectedTokenId) {
               selectedTokenId = 'environment'
+              selectedTokenIds = []
             }
             // Modo câmera: limpa seleção — não mexe/seleciona boneco no mapa
             if (!next) {
               selectedTokenId = null
+              selectedTokenIds = []
             }
             return {
               ui: {
@@ -1581,6 +1971,7 @@ export const useGameStore = create(
                 showEditor: next,
                 transformMode: next ? state.ui.transformMode || 'translate' : 'translate',
                 selectedTokenId,
+                selectedTokenIds,
                 placeTokenMode: false,
                 walkTokenMode: false,
                 tokenWalk: null,
@@ -1588,6 +1979,70 @@ export const useGameStore = create(
               }
             }
           })
+        },
+
+        /**
+         * Papel local da sessão: master | player | spectator
+         */
+        setViewRole: (role) => {
+          const allowed = ['master', 'player', 'spectator']
+          if (!allowed.includes(role)) return
+          set((state) => ({
+            ui: { ...state.ui, viewRole: role }
+          }))
+        },
+
+        /**
+         * Esconde/mostra chrome da UI (útil pra TV / compartilhar tela).
+         * @param {boolean} [forced] — se passado, força o valor
+         */
+        toggleUiHidden: (forced) => {
+          set((state) => {
+            const next = typeof forced === 'boolean' ? forced : !state.ui.uiHidden
+            if (state.ui.uiHidden === next) return state
+            return { ui: { ...state.ui, uiHidden: next } }
+          })
+        },
+
+        /**
+         * Este cliente passa a mandar a câmera pra TV / telespectadores.
+         */
+        claimDirectorCamera: () => {
+          const playerId = get().currentPlayer?.id
+          if (!playerId) return
+          set((state) => ({
+            ui: { ...state.ui, directorId: playerId }
+          }))
+          try {
+            multiplayerService.sendAction('director-claim', { directorId: playerId })
+          } catch {
+            /* ignore */
+          }
+        },
+
+        /**
+         * Publica pose da câmera do diretor (local + rede).
+         * @param {{ x:number, y?:number, z:number, yaw?:number, pitch?:number, roll?:number, lookAt?:object }} pose
+         */
+        publishDirectorPose: (pose) => {
+          if (!pose || typeof pose.x !== 'number' || typeof pose.z !== 'number') return
+          const me = get().currentPlayer?.id
+          if (!me || get().ui.directorId !== me) return
+
+          set((state) => ({
+            ui: {
+              ...state.ui,
+              directorPose: {
+                ...pose,
+                tick: (state.ui.directorPose?.tick || 0) + 1
+              }
+            }
+          }))
+          try {
+            multiplayerService.sendAction('director-pose', { pose })
+          } catch {
+            /* ignore */
+          }
         },
 
         /**
@@ -1716,7 +2171,7 @@ export const useGameStore = create(
          * Salva a cena atual (mapa + tokens) com um nome
          */
         saveCurrentScene: (name, options = {}) => {
-          const { currentRoom, objects } = get()
+          const { currentRoom, objects, tokenFolders } = get()
           if (!currentRoom?.map) {
             throw new Error('Nenhuma cena ativa para salvar.')
           }
@@ -1724,7 +2179,8 @@ export const useGameStore = create(
             {
               name,
               map: currentRoom.map,
-              objects: objects || currentRoom.map?.entities || []
+              objects: objects || currentRoom.map?.entities || [],
+              tokenFolders: tokenFolders || []
             },
             options
           )
@@ -1827,9 +2283,13 @@ export const useGameStore = create(
               map: nextMap
             }
             roomService.updateRoom(room.id, { name: room.name, map: room.map })
+            const nextFolders = Array.isArray(snapshot.tokenFolders)
+              ? snapshot.tokenFolders
+              : state.tokenFolders
             return {
               currentRoom: room,
               objects,
+              tokenFolders: nextFolders,
               ui: {
                 ...state.ui,
                 selectedTokenId: null,
@@ -1843,6 +2303,7 @@ export const useGameStore = create(
 
           return snapshot
         },
+
 
         /**
          * Remove uma cena salva
@@ -1870,23 +2331,15 @@ export const useGameStore = create(
         }
       }),
       {
-        name: 'rpg-maestro-store',
+        // v3: não restaura mesa/jogador (evita voltar direto pra sala antiga)
+        name: 'rpg-maestro-store-v3',
         storage: createJSONStorage(resolveStorage),
         merge: (persisted, current) => {
           const saved = persisted && typeof persisted === 'object' ? persisted : {}
           return {
             ...current,
-            ...saved,
             ui: {
               ...current.ui,
-              ...(saved.ui || {}),
-              placeTokenMode: false,
-              selectedTokenId: null,
-              tokenDragging: false,
-              cameraGoTo: null,
-              activeInteraction: null,
-              focusedInteractId: null,
-              suppressInteractUntil: 0,
               layers: {
                 ...current.ui.layers,
                 ...(saved.ui?.layers || {})
@@ -1896,35 +2349,32 @@ export const useGameStore = create(
                 ...(saved.ui?.toolsPanelSize || {})
               }
             },
-            objects: Array.isArray(saved.objects) ? saved.objects : current.objects,
-            tokenFolders: Array.isArray(saved.tokenFolders) && saved.tokenFolders.length
-              ? saved.tokenFolders
+            // Remove pastas padrão antigas (NPCs/Players/Criaturas/Animais)
+            tokenFolders: Array.isArray(saved.tokenFolders)
+              ? saved.tokenFolders.filter(
+                  (f) =>
+                    f &&
+                    ![
+                      'folder-npcs',
+                      'folder-players',
+                      'folder-criaturas',
+                      'folder-animais'
+                    ].includes(f.id)
+                )
               : current.tokenFolders,
+            // Sempre começa na tela de nome — sem sessão fantasma
+            currentRoom: null,
+            currentPlayer: null,
+            players: {},
+            objects: [],
             connection: current.connection
           }
         },
         partialize: (state) => ({
-          currentRoom: stripRoomTokenImages(state.currentRoom),
-          rooms: Array.isArray(state.rooms)
-            ? state.rooms.map(stripRoomTokenImages)
-            : state.rooms,
-          currentPlayer: state.currentPlayer,
-          players: state.players,
-          objects: stripTokenImageUrls(state.objects),
           tokenFolders: state.tokenFolders,
           ui: {
-            ...state.ui,
-            showEditor: false,
-            placeTokenMode: false,
-            walkTokenMode: false,
-            tokenWalk: null,
-            selectedTokenId: null,
-            tokenDragging: false,
-            transformMode: 'translate',
-            cameraGoTo: null,
-            activeInteraction: null,
-            focusedInteractId: null,
-            suppressInteractUntil: 0
+            layers: state.ui?.layers,
+            toolsPanelSize: state.ui?.toolsPanelSize
           }
         })
       }

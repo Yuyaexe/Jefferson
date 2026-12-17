@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import React, { useEffect, useMemo } from 'react'
 import { OBJECT_TYPES } from '../config/game'
 import { useGameStore } from '../stores/gameStore'
 
@@ -43,19 +43,24 @@ const MODES = [
 
 /**
  * Toolbar flutuante do modo editor: gizmo + ações rápidas.
- * Importar modelos fica no painel Mapa.
  */
 export function EditorToolbar() {
   const showEditor = useGameStore((state) => state.ui?.showEditor)
   const transformMode = useGameStore((state) => state.ui?.transformMode) || 'translate'
+  const transformSnap = useGameStore((state) => state.ui?.transformSnap)
   const selectedTokenId = useGameStore((state) => state.ui?.selectedTokenId)
+  const undoStack = useGameStore((state) => state.ui?.undoStack)
   const environment = useGameStore((state) => state.currentRoom?.map?.environment)
   const objects = useGameStore((state) => state.objects)
   const setTransformMode = useGameStore((state) => state.setTransformMode)
+  const setTransformSnap = useGameStore((state) => state.setTransformSnap)
   const selectToken = useGameStore((state) => state.selectToken)
   const setShowEditor = useGameStore((state) => state.setShowEditor)
   const setRoomEnvironment = useGameStore((state) => state.setRoomEnvironment)
   const updateObject = useGameStore((state) => state.updateObject)
+  const undo = useGameStore((state) => state.undo)
+  const pullObjectToView = useGameStore((state) => state.pullObjectToView)
+  const duplicateObject = useGameStore((state) => state.duplicateObject)
 
   const selectedObj = useMemo(() => {
     if (!selectedTokenId || selectedTokenId === 'environment') return null
@@ -73,9 +78,30 @@ export function EditorToolbar() {
         ? 'Modelo'
         : selectedObj.type === OBJECT_TYPES.DOOR
           ? 'Porta'
-          : 'Token')
+          : selectedObj.type === OBJECT_TYPES.FX_SMOKE
+            ? 'Fumaça'
+            : 'Token')
     )
   }, [selectedTokenId, environment?.name, selectedObj])
+
+  useEffect(() => {
+    if (!showEditor) return undefined
+    const onKey = (event) => {
+      const tag = event.target?.tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || event.target?.isContentEditable) return
+      if ((event.ctrlKey || event.metaKey) && event.code === 'KeyZ' && !event.shiftKey) {
+        event.preventDefault()
+        undo()
+        return
+      }
+      if ((event.ctrlKey || event.metaKey) && event.code === 'KeyD') {
+        event.preventDefault()
+        duplicateObject()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [showEditor, undo, duplicateObject])
 
   if (!showEditor) return null
 
@@ -83,7 +109,12 @@ export function EditorToolbar() {
   const hasSelection = Boolean(targetLabel)
   const isProp = selectedObj?.type === OBJECT_TYPES.PROP
   const isDoor = selectedObj?.type === OBJECT_TYPES.DOOR
+  const isSmoke = selectedObj?.type === OBJECT_TYPES.FX_SMOKE
+  const isToken = selectedObj?.type === OBJECT_TYPES.TOKEN
   const isEnv = selectedTokenId === 'environment'
+  const canDup = Boolean(selectedObj)
+  const canPull = Boolean(selectedObj)
+  const anim = selectedObj?.properties?.animation || { playing: true, loop: true }
 
   const handleReset = () => {
     if (isEnv) {
@@ -102,13 +133,25 @@ export function EditorToolbar() {
       })
       return
     }
-    if (isProp && selectedObj) {
+    if ((isProp || isSmoke) && selectedObj) {
       updateObject(selectedObj.id, {
-        position: { x: 0, y: 0, z: 0 },
+        position: { x: 0, y: isSmoke ? 0.5 : 0, z: 0 },
         rotation: { x: 0, y: 0, z: 0 },
-        scale: { x: 0.01, y: 0.01, z: 0.01 }
+        scale: isSmoke
+          ? { x: 1, y: 1, z: 1 }
+          : { x: 0.01, y: 0.01, z: 0.01 }
       })
     }
+  }
+
+  const setAnim = (patch) => {
+    if (!selectedObj || !isProp) return
+    updateObject(selectedObj.id, {
+      properties: {
+        ...selectedObj.properties,
+        animation: { ...anim, ...patch }
+      }
+    })
   }
 
   return (
@@ -135,17 +178,54 @@ export function EditorToolbar() {
       <div className="editor-toolbar-group">
         <button
           type="button"
+          className="editor-tool-btn"
+          title="Desfazer (Ctrl+Z)"
+          disabled={!undoStack?.length}
+          onClick={() => undo()}
+        >
+          <span className="editor-tool-btn-label">Undo</span>
+          <kbd className="editor-tool-btn-key">Z</kbd>
+        </button>
+        <button
+          type="button"
+          className={`editor-tool-btn${transformSnap ? ' is-active' : ''}`}
+          title="Ímã / snap (opcional)"
+          aria-pressed={Boolean(transformSnap)}
+          onClick={() => setTransformSnap(!transformSnap)}
+        >
+          <span className="editor-tool-btn-label">Ímã</span>
+        </button>
+        <button
+          type="button"
+          className="editor-tool-btn"
+          title="Duplicar (Ctrl+D)"
+          disabled={!canDup}
+          onClick={() => duplicateObject()}
+        >
+          <span className="editor-tool-btn-label">Duplicar</span>
+          <kbd className="editor-tool-btn-key">D</kbd>
+        </button>
+        <button
+          type="button"
+          className="editor-tool-btn"
+          title="Puxar objeto para a frente da câmera"
+          disabled={!canPull}
+          onClick={() => pullObjectToView()}
+        >
+          <span className="editor-tool-btn-label">Puxar</span>
+        </button>
+      </div>
+
+      <div className="editor-toolbar-divider" aria-hidden="true" />
+
+      <div className="editor-toolbar-group">
+        <button
+          type="button"
           className={`editor-tool-btn${isEnv ? ' is-active' : ''}`}
           title="Selecionar o mapa FBX"
           disabled={!hasEnv}
           onClick={() => selectToken('environment')}
         >
-          <span className="editor-tool-btn-icon" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2V6z" />
-              <path d="M9 4v14M15 6v14" />
-            </svg>
-          </span>
           <span className="editor-tool-btn-label">Mapa</span>
         </button>
 
@@ -156,11 +236,6 @@ export function EditorToolbar() {
           disabled={!hasSelection}
           onClick={() => selectToken(null)}
         >
-          <span className="editor-tool-btn-icon" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M18 6L6 18M6 6l12 12" />
-            </svg>
-          </span>
           <span className="editor-tool-btn-label">Soltar</span>
         </button>
 
@@ -168,18 +243,38 @@ export function EditorToolbar() {
           type="button"
           className="editor-tool-btn"
           title="Resetar transform"
-          disabled={!isEnv && !isProp && !isDoor}
+          disabled={!isEnv && !isProp && !isDoor && !isSmoke}
           onClick={handleReset}
         >
-          <span className="editor-tool-btn-icon" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M3 12a9 9 0 1 0 3-6.7" />
-              <path d="M3 4v5h5" />
-            </svg>
-          </span>
           <span className="editor-tool-btn-label">Reset</span>
         </button>
       </div>
+
+      {isProp && (
+        <>
+          <div className="editor-toolbar-divider" aria-hidden="true" />
+          <div className="editor-toolbar-group">
+            <button
+              type="button"
+              className="editor-tool-btn"
+              title="Play / Pause animação"
+              onClick={() => setAnim({ playing: !anim.playing })}
+            >
+              <span className="editor-tool-btn-label">
+                {anim.playing === false ? 'Play' : 'Pause'}
+              </span>
+            </button>
+            <button
+              type="button"
+              className={`editor-tool-btn${anim.loop !== false ? ' is-active' : ''}`}
+              title="Loop da animação"
+              onClick={() => setAnim({ loop: anim.loop === false })}
+            >
+              <span className="editor-tool-btn-label">Loop</span>
+            </button>
+          </div>
+        </>
+      )}
 
       <div className="editor-toolbar-divider" aria-hidden="true" />
 
@@ -187,6 +282,7 @@ export function EditorToolbar() {
         {hasSelection ? (
           <span className="editor-toolbar-target" title={targetLabel}>
             {targetLabel}
+            {isToken ? ' · token' : ''}
           </span>
         ) : (
           <span className="editor-toolbar-hint">Clique no mapa, modelo ou token</span>

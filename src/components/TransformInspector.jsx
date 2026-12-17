@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react'
 import { OBJECT_TYPES } from '../config/game'
+import { getSmokePreset, SMOKE_PRESETS } from '../config/smokePresets'
 import { useGameStore } from '../stores/gameStore'
 
 function num(value, fallback = 0) {
@@ -7,7 +8,7 @@ function num(value, fallback = 0) {
   return Number.isFinite(n) ? n : fallback
 }
 
-function Field({ label, value, step = 0.1, onChange }) {
+function Field({ label, value, step = 0.01, onChange }) {
   return (
     <label className="transform-inspector-field">
       <span>{label}</span>
@@ -46,6 +47,7 @@ export function TransformInspector() {
   const isEnv = selectedTokenId === 'environment'
   const isProp = selectedObj?.type === OBJECT_TYPES.PROP
   const isDoor = selectedObj?.type === OBJECT_TYPES.DOOR
+  const isSmoke = selectedObj?.type === OBJECT_TYPES.FX_SMOKE
   const isToken = selectedObj?.type === OBJECT_TYPES.TOKEN
   const propGrounded = isProp && selectedObj?.properties?.grounded !== false
   const hasTarget = isEnv ? Boolean(environment?.objectUrl) : Boolean(selectedObj)
@@ -77,7 +79,7 @@ export function TransformInspector() {
       return
     }
     if (!selectedObj) return
-    if (isProp || isDoor) {
+    if (isProp || isDoor || isSmoke) {
       // Porta no chão (Y=0); prop “no chão” mantém altura escolhida
       const nextY = isDoor ? 0 : axis === 'y' ? value : pos.y
       updateObject(selectedObj.id, {
@@ -130,7 +132,8 @@ export function TransformInspector() {
 
   const targetName = isEnv
     ? 'Mapa (FBX)'
-    : selectedObj?.properties?.name || (isProp ? 'Modelo' : isDoor ? 'Porta' : 'Token')
+    : selectedObj?.properties?.name ||
+      (isProp ? 'Modelo' : isDoor ? 'Porta' : isSmoke ? 'Fumaça' : 'Token')
 
   return (
     <section className="transform-inspector">
@@ -143,7 +146,7 @@ export function TransformInspector() {
 
       {!hasTarget && (
         <p className="transform-inspector-empty">
-          Clique no mapa/modelo, ou adicione FBX em Mapa → Modelos 3D.
+          Clique no mapa/modelo, ou adicione FBX/GLB em Mapa → Modelos 3D.
         </p>
       )}
 
@@ -161,9 +164,24 @@ export function TransformInspector() {
           </div>
 
           <div className="transform-inspector-row">
-            <Field label="X" value={Number(pos.x.toFixed(3))} onChange={(v) => setPos('x', v)} />
-            <Field label="Y" value={Number(pos.y.toFixed(3))} onChange={(v) => setPos('y', v)} />
-            <Field label="Z" value={Number(pos.z.toFixed(3))} onChange={(v) => setPos('z', v)} />
+            <Field
+              label="X"
+              value={Number(pos.x.toFixed(4))}
+              step={0.01}
+              onChange={(v) => setPos('x', v)}
+            />
+            <Field
+              label="Y"
+              value={Number(pos.y.toFixed(4))}
+              step={0.01}
+              onChange={(v) => setPos('y', v)}
+            />
+            <Field
+              label="Z"
+              value={Number(pos.z.toFixed(4))}
+              step={0.01}
+              onChange={(v) => setPos('z', v)}
+            />
           </div>
 
           {isProp && (
@@ -173,17 +191,91 @@ export function TransformInspector() {
                 checked={propGrounded}
                 onChange={(e) => setPropGrounded(e.target.checked)}
               />
-              <span>No chão: mover X/Z mantém a altura (Y livre p/ ajustar)</span>
+              <span>No chão: arrastar / setas só XZ (desliga p/ subir no Y)</span>
+
             </label>
           )}
 
+          {isSmoke && (
+            <>
+              <label className="transform-inspector-field">
+                <span>Tipo</span>
+                <select
+                  value={selectedObj?.properties?.smokeType || 'cinza'}
+                  onChange={(e) => {
+                    const preset = getSmokePreset(e.target.value)
+                    updateObject(selectedObj.id, {
+                      properties: {
+                        ...selectedObj.properties,
+                        smokeType: preset.id,
+                        color: preset.color,
+                        intensity: preset.intensity,
+                        size: preset.size
+                      }
+                    })
+                  }}
+                >
+                  {SMOKE_PRESETS.map((preset) => (
+                    <option key={preset.id} value={preset.id}>
+                      {preset.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="transform-inspector-field">
+                <span>Cor</span>
+                <input
+                  type="color"
+                  value={selectedObj?.properties?.color || '#7a848f'}
+                  onChange={(e) =>
+                    updateObject(selectedObj.id, {
+                      properties: {
+                        ...selectedObj.properties,
+                        color: e.target.value
+                      }
+                    })
+                  }
+                />
+              </label>
+              <div className="transform-inspector-row">
+                <Field
+                  label="Int."
+                  value={Number(selectedObj?.properties?.intensity ?? 0.55)}
+                  step={0.05}
+                  onChange={(v) =>
+                    updateObject(selectedObj.id, {
+                      properties: {
+                        ...selectedObj.properties,
+                        intensity: Math.min(1, Math.max(0.05, v))
+                      }
+                    })
+                  }
+                />
+                <Field
+                  label="Tam."
+                  value={Number(selectedObj?.properties?.size ?? 1)}
+                  step={0.1}
+                  onChange={(v) =>
+                    updateObject(selectedObj.id, {
+                      properties: {
+                        ...selectedObj.properties,
+                        size: Math.min(5, Math.max(0.2, v))
+                      }
+                    })
+                  }
+                />
+              </div>
+            </>
+          )}
+
+
           <div className="transform-inspector-row">
-            <Field label="Rot Y°" value={rotYDeg} step={1} onChange={setRotY} />
-            {!isDoor && (
+            <Field label="Rot Y°" value={rotYDeg} step={0.5} onChange={setRotY} />
+            {!isDoor && !isSmoke && (
               <Field
                 label="Scale"
                 value={Number(scaleVal.toFixed(isEnv || isProp ? 4 : 3))}
-                step={isEnv || isProp ? 0.001 : 0.05}
+                step={isEnv || isProp ? 0.001 : 0.01}
                 onChange={setScale}
               />
             )}
@@ -193,5 +285,6 @@ export function TransformInspector() {
     </section>
   )
 }
+
 
 export default TransformInspector

@@ -1,9 +1,11 @@
 import React, { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useFBX, Html } from '@react-three/drei'
+import { Html } from '@react-three/drei'
+import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { OBJECT_TYPES } from '../config/game'
+import { formatBytes, useFbxBlobSource } from '../hooks/useFbxBlobSource'
 import { useGameStore } from '../stores/gameStore'
-import { isEmbeddedSkyMesh, prepareFbxScene } from '../utils/fbxSceneUtils'
+import { ModelPrimitive } from './ModelPrimitive'
 
 function PropBounds({ target }) {
   const helper = useMemo(() => {
@@ -34,60 +36,91 @@ function PropBounds({ target }) {
   return <primitive object={helper} />
 }
 
-function PropModel({ objectUrl, hideSky }) {
-  const fbx = useFBX(objectUrl)
-  const scene = useMemo(() => {
-    const cloned = fbx.clone(true)
-    prepareFbxScene(cloned, { hideSky, forceLit: true, doubleSide: true })
-    return cloned
-  }, [fbx, hideSky])
+function PropModel({
+  objectUrl,
+  assetId = null,
+  format = null,
+  name = '',
+  hideSky,
+  textureMap = null,
+  animation = null,
+  onMeta
+}) {
+  const { source, progress, bytes, fromCache, error } = useFbxBlobSource(objectUrl, {
+    assetId
+  })
 
-  useEffect(() => {
-    if (!hideSky) return undefined
-    scene.traverse((child) => {
-      if (child.isMesh && isEmbeddedSkyMesh(child, scene)) {
-        child.visible = false
-        child.castShadow = false
-        child.receiveShadow = false
-      }
-    })
-  }, [scene, hideSky])
+  if (error) {
+    return (
+      <Html center>
+        <div className="map-error">Modelo: {error}</div>
+      </Html>
+    )
+  }
 
-  useEffect(() => {
-    return () => {
-      scene.traverse((child) => {
-        if (child.isMesh) {
-          child.geometry?.dispose?.()
-          const mats = Array.isArray(child.material) ? child.material : [child.material]
-          mats.forEach((m) => m?.dispose?.())
-        }
-      })
-    }
-  }, [scene])
+  if (!source) {
+    const pct = Math.round((progress || 0) * 100)
+    const recv = formatBytes(bytes.received)
+    const total = formatBytes(bytes.total)
+    const sizeLabel =
+      recv && total ? `${recv} / ${total}` : recv ? `${recv}…` : ''
+    return (
+      <Html center>
+        <div className="map-loading">
+          {fromCache ? 'Abrindo modelo do cache…' : 'Baixando modelo…'}
+          {!fromCache && sizeLabel ? ` ${sizeLabel}` : ''}
+          {!fromCache && pct > 0 ? ` (${pct}%)` : ''}
+        </div>
+      </Html>
+    )
+  }
 
-  return <primitive object={scene} />
+  return (
+    <ModelPrimitive
+      objectUrl={source}
+      format={format}
+      name={name}
+      hideSky={hideSky}
+      textureMap={textureMap}
+      animation={animation}
+      onMeta={onMeta}
+    />
+  )
 }
 
 function PropMesh({
   id,
   name,
   objectUrl,
+  assetId = null,
+  format = null,
   position,
   rotation,
   scale,
   selected,
   interactive = false,
+  grounded = true,
+  textureMap = null,
+  animation = null,
   onGroupRef
 }) {
   const groupRef = useRef(null)
+  const dragRef = useRef(null)
   const [rootObject, setRootObject] = useState(null)
   const [hitSize, setHitSize] = useState([0.9, 0.35, 0.7])
   const [hitCenter, setHitCenter] = useState([0, 0.15, 0])
+  const [animMeta, setAnimMeta] = useState({ clipNames: [], missingMap: false })
+  const { gl, camera } = useThree()
   const showEditor = useGameStore((state) => state.ui?.showEditor)
+  const transformMode = useGameStore((state) => state.ui?.transformMode) || 'translate'
   const tokenDragging = useGameStore((state) => state.ui?.tokenDragging)
   const selectToken = useGameStore((state) => state.selectToken)
+  const setTokenDragging = useGameStore((state) => state.setTokenDragging)
+  const updateObject = useGameStore((state) => state.updateObject)
+  const pushUndo = useGameStore((state) => state.pushUndo)
   const focusedInteractId = useGameStore((state) => state.ui?.focusedInteractId)
   const focused = interactive && focusedInteractId === id
+  const groundDrag = showEditor && selected && transformMode === 'translate'
 
   const setGroupRef = (node) => {
     groupRef.current = node
@@ -138,9 +171,73 @@ function PropMesh({
       return
     }
     // Fora do editor a interação fica com WorldInteract (F / clique com lock).
-    // Evita abrir a ficha e impedir o pointer-lock (travava o movimento).
     if (!interactive) return
     event.stopPropagation()
+  }
+
+  /** Arrastar o modelo no chão (XZ) — frente/trás/lados sem gizmo */
+  const handleGroundPointerDown = (event) => {
+    if (!groundDrag) {
+      handleInteract(event)
+      return
+    }
+    if (event.button !== 0) return
+    event.stopPropagation()
+    selectToken(id)
+
+    const hit = event.ray?.intersectPlane(FLOOR_PLANE, HIT_POINT)
+    if (!hit) return
+
+    const startPos = {
+      x: Number(position?.x) || 0,
+      y: grounded !== false ? Number(position?.y) || 0 : Number(position?.y) || 0,
+      z: Number(position?.z) || 0
+    }
+    dragRef.current = {
+      offsetX: HIT_POINT.x - startPos.x,
+      offsetZ: HIT_POINT.z - startPos.z,
+      startPos: { ...startPos },
+      moved: false
+    }
+    setTokenDragging(true)
+    pushUndo({
+      type: 'object-transform',
+      objectId: id,
+      before: { position: { ...startPos } }
+    })
+
+    const onMove = (ev) => {
+      const drag = dragRef.current
+      if (!drag) return
+      const rect = gl.domElement.getBoundingClientRect()
+      const ndc = new THREE.Vector2(
+        ((ev.clientX - rect.left) / rect.width) * 2 - 1,
+        -((ev.clientY - rect.top) / rect.height) * 2 + 1
+      )
+      const raycaster = new THREE.Raycaster()
+      raycaster.setFromCamera(ndc, camera)
+      if (!raycaster.ray.intersectPlane(FLOOR_PLANE, HIT_POINT)) return
+      drag.moved = true
+      const next = {
+        x: HIT_POINT.x - drag.offsetX,
+        y: drag.startPos.y,
+        z: HIT_POINT.z - drag.offsetZ
+      }
+      if (groupRef.current) {
+        groupRef.current.position.set(next.x, next.y, next.z)
+      }
+      updateObject(id, { position: next })
+    }
+
+    const onUp = () => {
+      dragRef.current = null
+      setTokenDragging(false)
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+    }
+
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
   }
 
   if (!objectUrl) {
@@ -165,9 +262,19 @@ function PropMesh({
           interactId: interactive ? id : undefined,
           interactType: interactive ? 'document' : undefined
         }}
-        onPointerDown={handleInteract}
-        onClick={handleInteract}
+        onPointerDown={handleGroundPointerDown}
+        onClick={(event) => {
+          if (groundDrag) {
+            event.stopPropagation()
+            return
+          }
+          handleInteract(event)
+        }}
         onPointerOver={(event) => {
+          if (groundDrag) {
+            document.body.style.cursor = 'grab'
+            return
+          }
           if (showEditor || !interactive) return
           event.stopPropagation()
           document.body.style.cursor = 'pointer'
@@ -177,8 +284,25 @@ function PropMesh({
         }}
       >
         <Suspense fallback={null}>
-          <PropModel objectUrl={objectUrl} hideSky={false} />
+          <PropModel
+            objectUrl={objectUrl}
+            assetId={assetId}
+            format={format}
+            name={name}
+            hideSky={false}
+            textureMap={textureMap}
+            animation={animation}
+            onMeta={setAnimMeta}
+          />
         </Suspense>
+
+        {showEditor && selected && animMeta.missingMap && (
+          <Html center position={[0, 1.2, 0]}>
+            <div className="map-error" style={{ fontSize: 11, maxWidth: 180 }}>
+              Sem textura — importe .glb ou FBX+PNG/JPG/zip
+            </div>
+          </Html>
+        )}
 
         {interactive && (
           <mesh
@@ -248,11 +372,19 @@ export function MapProps({ targetRef = null }) {
               rotation={prop.rotation}
               scale={prop.scale}
               selected={selected}
+              grounded={prop.properties?.grounded !== false}
               interactive={Boolean(
                 prop.properties?.interactive ||
                   prop.properties?.interaction ||
                   /paper[_\s-]?and[_\s-]?tablet/i.test(prop.properties?.name || '')
               )}
+              textureMap={prop.properties?.textureMap || null}
+              animation={
+                prop.properties?.animation || {
+                  playing: true,
+                  loop: true
+                }
+              }
               onGroupRef={selected ? handleGroupRef : undefined}
             />
           </group>

@@ -131,7 +131,10 @@ function useTokenDrag({ id, selectable, draggable, onSelect, onMove, onDragChang
       // Modo câmera: não captura o clique (deixa a pointer-lock / câmera funcionar)
       if (!selectable && !draggable) return
       event.stopPropagation()
-      if (selectable) onSelect?.(id)
+      if (selectable) {
+        const native = event?.nativeEvent || event
+        onSelect?.(id, native)
+      }
       if (!draggable) return
       dragging.current = true
       moved.current = false
@@ -566,6 +569,7 @@ function WalkTargetMarker({ x, z, color = '#4db8d9' }) {
 export function MapTokens({ allowDrag = true, targetRef = null }) {
   const objects = useGameStore((state) => state.objects)
   const selectedTokenId = useGameStore((state) => state.ui?.selectedTokenId)
+  const selectedTokenIds = useGameStore((state) => state.ui?.selectedTokenIds) || []
   const placeTokenMode = useGameStore((state) => state.ui?.placeTokenMode)
   const walkTokenMode = useGameStore((state) => state.ui?.walkTokenMode)
   const tokenWalk = useGameStore((state) => state.ui?.tokenWalk)
@@ -630,8 +634,12 @@ export function MapTokens({ allowDrag = true, targetRef = null }) {
     selectToken(null)
   }
 
-  const handleSelect = (id) => {
-    // selectToken já solta pointer-lock e suprime o relock do mesmo clique
+  const handleSelect = (id, event) => {
+    // Ctrl/Cmd no mapa: multi-seleção; clique normal: só este
+    if (event?.ctrlKey || event?.metaKey) {
+      selectToken(id, { mode: 'toggle' })
+      return
+    }
     selectToken(id)
   }
 

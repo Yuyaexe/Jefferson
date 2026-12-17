@@ -26,13 +26,16 @@ export function TokensDock() {
   const objects = useGameStore((state) => state.objects)
   const tokenFolders = useGameStore((state) => state.tokenFolders)
   const selectedTokenId = useGameStore((state) => state.ui?.selectedTokenId)
+  const selectedTokenIds = useGameStore((state) => state.ui?.selectedTokenIds) || []
   const placeTokenMode = useGameStore((state) => state.ui?.placeTokenMode)
   const walkTokenMode = useGameStore((state) => state.ui?.walkTokenMode)
   const addToken = useGameStore((state) => state.addToken)
   const selectToken = useGameStore((state) => state.selectToken)
+  const selectTokenRange = useGameStore((state) => state.selectTokenRange)
   const setPlaceTokenMode = useGameStore((state) => state.setPlaceTokenMode)
   const setWalkTokenMode = useGameStore((state) => state.setWalkTokenMode)
   const removeObject = useGameStore((state) => state.removeObject)
+  const removeObjects = useGameStore((state) => state.removeObjects)
   const goToObject = useGameStore((state) => state.goToObject)
   const setTokenImage = useGameStore((state) => state.setTokenImage)
   const nudgeTokenScale = useGameStore((state) => state.nudgeTokenScale)
@@ -52,9 +55,26 @@ export function TokensDock() {
     [objects, selectedTokenId]
   )
   const selectedScale = Number(selectedToken?.scale?.x) || 1
+  const multiCount = selectedTokenIds.length
+  const multiSelected = multiCount > 1
   const selectedNonPlayer =
     Boolean(selectedTokenId) && !String(selectedTokenId).startsWith('player:')
   const selectedIsNpc = selectedNonPlayer && selectedToken?.type === OBJECT_TYPES.TOKEN
+
+  const handleNpcCardClick = (event, npcId) => {
+    if (event.shiftKey) {
+      selectTokenRange(
+        npcs.map((n) => n.id),
+        npcId
+      )
+      return
+    }
+    if (event.ctrlKey || event.metaKey) {
+      selectToken(npcId, { mode: 'toggle' })
+      return
+    }
+    selectToken(selectedTokenId === npcId && multiCount <= 1 ? null : npcId)
+  }
 
   const spriteState = useMemo(() => {
     if (!selectedIsNpc || !selectedToken) return null
@@ -349,7 +369,47 @@ export function TokensDock() {
         </div>
       )}
 
-      {selectedNonPlayer && (
+      {multiSelected && (
+        <div className="dock-tokens-actions">
+          <span className="dock-token-scale-value" style={{ marginRight: 6 }}>
+            {multiCount} selecionados
+          </span>
+          <button
+            type="button"
+            className="dock-action"
+            onClick={() => {
+              const factor = 1.12
+              for (const id of selectedTokenIds) nudgeTokenScale(id, factor)
+            }}
+            title="Aumentar escala de todos"
+          >
+            Escala +
+          </button>
+          <button
+            type="button"
+            className="dock-action"
+            onClick={() => {
+              const factor = 1 / 1.12
+              for (const id of selectedTokenIds) nudgeTokenScale(id, factor)
+            }}
+            title="Diminuir escala de todos"
+          >
+            Escala −
+          </button>
+          <button
+            type="button"
+            className="dock-action dock-mini--danger"
+            onClick={() => removeObjects(selectedTokenIds)}
+          >
+            Remover todos
+          </button>
+          <button type="button" className="dock-action" onClick={() => selectToken(null)}>
+            Soltar
+          </button>
+        </div>
+      )}
+
+      {selectedNonPlayer && !multiSelected && (
         <>
           <div className="dock-tokens-actions">
             <button
@@ -367,7 +427,12 @@ export function TokensDock() {
             >
               {walkTokenMode ? 'Marque o destino…' : 'Andar até (X)'}
             </button>
-            <button type="button" className="dock-action" onClick={() => goToObject(selectedTokenId)}>
+            <button
+              type="button"
+              className="dock-action"
+              title="Câmera 3ª pessoa"
+              onClick={() => goToObject(selectedTokenId)}
+            >
               Ir
             </button>
             <button type="button" className="dock-action" onClick={() => selectToken(null)}>
@@ -557,7 +622,8 @@ export function TokensDock() {
         <div className="dock-tokens-grid">
           {npcs.map((npc) => {
             const visible = npc.visible !== false
-            const selected = selectedTokenId === npc.id
+            const selected =
+              selectedTokenId === npc.id || selectedTokenIds.includes(npc.id)
             return (
               <div
                 key={npc.id}
@@ -566,7 +632,7 @@ export function TokensDock() {
                 <button
                   type="button"
                   className="dock-token-card-main"
-                  onClick={() => selectToken(selected ? null : npc.id)}
+                  onClick={(e) => handleNpcCardClick(e, npc.id)}
                 >
                   <div className="dock-token-art">
                     {npc.properties?.imageUrl ? (
@@ -620,11 +686,12 @@ export function TokensDock() {
                   <button
                     type="button"
                     className="dock-mini"
-                    title="Ir"
+                    title="Câmera 3ª pessoa"
                     onClick={() => goToObject(npc.id)}
                   >
                     Ir
                   </button>
+
                   <button
                     type="button"
                     className="dock-mini dock-mini--danger"

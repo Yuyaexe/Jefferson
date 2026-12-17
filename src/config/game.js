@@ -59,7 +59,9 @@ export const OBJECT_TYPES = {
   DOOR: 'door',
   TOKEN: 'token',
   /** Modelo FBX auxiliar no mapa (prop) */
-  PROP: 'prop'
+  PROP: 'prop',
+  /** Fumaça colocável no mapa */
+  FX_SMOKE: 'fx-smoke'
 }
 
 export const TOKEN_COLORS = Object.values(PLAYER_COLORS)

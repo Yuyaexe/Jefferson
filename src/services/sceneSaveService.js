@@ -66,7 +66,7 @@ class SceneSaveService {
   }
 
   /**
-   * @param {{ name: string, map: object, objects?: array }} payload
+   * @param {{ name: string, map: object, objects?: array, tokenFolders?: array }} payload
    * @param {{ id?: string }} [options] — passa id para sobrescrever
    */
   saveScene(payload, options = {}) {
@@ -84,6 +84,14 @@ class SceneSaveService {
     }
     map.entities = stripObjects(payload.objects || map.entities || [])
 
+    const tokenFolders = Array.isArray(payload.tokenFolders)
+      ? payload.tokenFolders.map((folder) => ({
+          id: folder.id,
+          name: folder.name,
+          parentId: folder.parentId ?? null
+        }))
+      : []
+
     const snapshot = {
       id: existingId || generateId(),
       name,
@@ -92,7 +100,8 @@ class SceneSaveService {
         : now,
       updatedAt: now,
       map,
-      objects: stripObjects(payload.objects || [])
+      objects: stripObjects(payload.objects || []),
+      tokenFolders
     }
 
     const next = existingId
@@ -101,6 +110,17 @@ class SceneSaveService {
 
     writeStorage(next)
     return snapshot
+  }
+
+  /** True se já existe cena com este nome (case-insensitive). */
+  hasSceneName(name, { excludeId = null } = {}) {
+    const needle = String(name || '').trim().toLowerCase()
+    if (!needle) return false
+    return readStorage().some(
+      (scene) =>
+        scene.name?.toLowerCase() === needle &&
+        (!excludeId || scene.id !== excludeId)
+    )
   }
 
   deleteScene(id) {

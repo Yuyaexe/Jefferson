@@ -5,10 +5,13 @@ import { useGameStore } from '../stores/gameStore'
 import { FbxEnvironment } from './FbxEnvironment'
 import { FirstPersonControls } from './FirstPersonControls'
 import { SceneAtmosphere } from './SceneAtmosphere'
+import { ScenePostFX } from './ScenePostFX'
 import { SceneTools } from './SceneTools'
 import { MapTokens } from './MapTokens'
 import { MapProps } from './MapProps'
 import { MapDoors } from './MapDoors'
+import { MapSmokeFx } from './MapSmokeFx'
+import { MapLightMarkers } from './MapLightMarkers'
 import { WorldInteract } from './WorldInteract'
 import { SceneTransformGizmo } from './SceneTransformGizmo'
 import { InteractionOverlay } from './InteractionOverlay'
@@ -71,7 +74,7 @@ class EnvironmentErrorBoundary extends React.Component {
 /**
  * Resolve o Object3D alvo do gizmo a partir das refs de env/token/prop/door.
  */
-function EditorGizmoBridge({ envRef, tokenRef, propRef, doorRef }) {
+function EditorGizmoBridge({ envRef, tokenRef, propRef, doorRef, smokeRef }) {
   const selectedTokenId = useGameStore((state) => state.ui?.selectedTokenId)
   const showEditor = useGameStore((state) => state.ui?.showEditor)
   const objects = useGameStore((state) => state.objects)
@@ -94,6 +97,7 @@ function EditorGizmoBridge({ envRef, tokenRef, propRef, doorRef }) {
       if (obj?.type === OBJECT_TYPES.PROP) next = propRef.current
       else if (obj?.type === OBJECT_TYPES.DOOR) next = doorRef.current
       else if (obj?.type === OBJECT_TYPES.TOKEN) next = tokenRef.current
+      else if (obj?.type === OBJECT_TYPES.FX_SMOKE) next = smokeRef.current
     }
     if (next !== targetRef.current) {
       targetRef.current = next || null
@@ -118,6 +122,8 @@ export function Map3D() {
   const selectedTokenId = useGameStore((state) => state.ui?.selectedTokenId)
   const focusedInteractId = useGameStore((state) => state.ui?.focusedInteractId)
   const showEditor = useGameStore((state) => state.ui?.showEditor)
+  const uiHidden = useGameStore((state) => state.ui?.uiHidden)
+  const viewRole = useGameStore((state) => state.ui?.viewRole) || 'master'
   const objects = useGameStore((state) => state.objects)
   const environment = currentRoom?.map?.environment
   const atmosphere = currentRoom?.map?.atmosphere
@@ -125,11 +131,13 @@ export function Map3D() {
   const showEnvironment = layers?.environment !== false
   const showTokens = layers?.tokens !== false
   const showObjects = layers?.objects !== false
+  const hideChrome = viewRole === 'spectator' || uiHidden
 
   const envRef = useRef(null)
   const tokenTargetRef = useRef(null)
   const propTargetRef = useRef(null)
   const doorTargetRef = useRef(null)
+  const smokeTargetRef = useRef(null)
 
   const [moveSpeed, setMoveSpeed] = useState(5)
   const [cameraRot, setCameraRot] = useState({ yaw: 0, pitch: 0, roll: 0 })
@@ -187,9 +195,14 @@ export function Map3D() {
       : null
 
   return (
-    <div className={`map-container${showEditor ? ' map-container--editor' : ''}`}>
+    <div
+      className={`map-container${showEditor ? ' map-container--editor' : ''}${
+        hideChrome ? ' map-container--display' : ''
+      }`}
+    >
       <Canvas shadows camera={{ position: FP_SPAWN, fov: 75 }}>
         <SceneAtmosphere atmosphere={atmosphere} />
+        <ScenePostFX post={atmosphere?.post} />
 
         <FirstPersonControls
           eyeHeight={1.6}
@@ -222,6 +235,8 @@ export function Map3D() {
 
         {showObjects && <MapProps targetRef={propTargetRef} />}
         {showObjects && <MapDoors targetRef={doorTargetRef} />}
+        {showObjects && <MapSmokeFx targetRef={smokeTargetRef} />}
+        {showEditor && <MapLightMarkers />}
         <WorldInteract />
         <PaperFly3D />
 
@@ -232,6 +247,7 @@ export function Map3D() {
           tokenRef={tokenTargetRef}
           propRef={propTargetRef}
           doorRef={doorTargetRef}
+          smokeRef={smokeTargetRef}
         />
       </Canvas>
 

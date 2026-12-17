@@ -87,8 +87,54 @@ function trackObjectUrl(objectUrl) {
 }
 
 export function isFbxFile(file) {
+  if (!file) return false
+  const name = String(file.name || '').toLowerCase()
+  if (name.endsWith('.fbx')) return true
+  // Alguns exploradores mandam MIME genérico sem extensão no name
+  const mime = String(file.type || '').toLowerCase()
+  return mime.includes('fbx') || mime === 'application/octet-stream' && name.includes('fbx')
+}
+
+
+export function isGltfFile(file) {
   if (!file?.name) return false
-  return file.name.toLowerCase().endsWith('.fbx')
+  const name = file.name.toLowerCase()
+  return name.endsWith('.glb') || name.endsWith('.gltf')
+}
+
+/** FBX ou glTF/GLB. */
+export function isModelFile(file) {
+  return isFbxFile(file) || isGltfFile(file)
+}
+
+/**
+ * Detecta formato do modelo por nome/extensão/meta.
+ * @param {string|{ name?: string, format?: string, objectUrl?: string }|File|null} input
+ * @returns {'fbx'|'glb'|'gltf'}
+ */
+export function detectModelFormat(input) {
+  if (!input) return 'fbx'
+  if (typeof input === 'string') {
+    const n = input.toLowerCase()
+    if (n.includes('.glb') || n === 'glb') return 'glb'
+    if (n.includes('.gltf') || n === 'gltf') return 'gltf'
+    return 'fbx'
+  }
+  const format = String(input.format || '').toLowerCase()
+  if (format === 'glb' || format === 'gltf' || format === 'fbx') return format
+  const name = String(input.name || input.objectUrl || input.remoteUrl || '').toLowerCase()
+  if (name.endsWith('.glb') || name.includes('.glb')) return 'glb'
+  if (name.endsWith('.gltf') || name.includes('.gltf')) return 'gltf'
+  if (typeof File !== 'undefined' && input instanceof File) {
+    if (isGltfFile(input)) {
+      return input.name.toLowerCase().endsWith('.gltf') ? 'gltf' : 'glb'
+    }
+  }
+  return 'fbx'
+}
+
+export function defaultScaleForFormat(format) {
+  return format === 'fbx' ? 0.01 : 1
 }
 
 export function isImageFile(file) {
@@ -104,14 +150,20 @@ export function isImageFile(file) {
  */
 export async function persistAssetFile(file, meta = {}) {
   if (!file) throw new Error('Nenhum arquivo selecionado.')
-  const id = generateId()
+  const id = meta.assetId || generateId()
   const name = meta.name || file.name || `asset-${id}`
   const mimeType = meta.mimeType || file.type || 'application/octet-stream'
   const blob = file instanceof Blob ? file : new Blob([file], { type: mimeType })
   await putAssetRecord({ id, name, mimeType, blob })
   const objectUrl = trackObjectUrl(URL.createObjectURL(blob))
   resolvedUrlByAssetId.set(id, objectUrl)
-  return { assetId: id, name, mimeType, objectUrl }
+  return {
+    assetId: id,
+    name,
+    mimeType,
+    objectUrl,
+    remoteUrl: `/assets/${id}`
+  }
 }
 
 /**
@@ -130,26 +182,277 @@ export async function resolveAssetUrl(assetId) {
   return objectUrl
 }
 
+/** Extrai id de /assets/<id> (absoluto ou relativo). */
+export function extractAssetIdFromUrl(url) {
+  if (!url || typeof url !== 'string') return null
+  const match = url.match(/\/assets\/([^/?#]+)/i)
+  return match?.[1] || null
+}
+
 /**
- * Importa um arquivo FBX e devolve metadados + ObjectURL.
- * @param {File} file
+ * Grava blob no IndexedDB e devolve ObjectURL estável nesta sessão.
+ * @param {string} assetId
+ * @param {Blob} blob
+ * @param {{ name?: string, mimeType?: string, remoteUrl?: string }} [meta]
  */
-export async function importFbxFile(file) {
+export async function cacheAssetBlob(assetId, blob, meta = {}) {
+  if (!assetId || !blob) return null
+
+  await putAssetRecord({
+    id: assetId,
+    name: meta.name || `asset-${assetId}`,
+    mimeType:
+      meta.mimeType || blob.type || 'application/octet-stream',
+    blob,
+    remoteUrl: meta.remoteUrl || `/assets/${assetId}`
+  })
+
+  const existing = resolvedUrlByAssetId.get(assetId)
+  if (existing) {
+    try {
+      URL.revokeObjectURL(existing)
+    } catch {
+      /* ignore */
+    }
+    activeUrls.delete(existing)
+    resolvedUrlByAssetId.delete(assetId)
+  }
+
+  return resolveAssetUrl(assetId)
+}
+
+/** Downloads em andamento (evita 2 fetches do mesmo asset). */
+const inflightAssetLoads = new Map()
+
+/**
+ * Cache IndexedDB primeiro; se faltar, baixa e grava.
+ * @param {{ assetId?: string|null, remoteUrl?: string|null, onProgress?: (p: { received: number, total: number }) => void }} opts
+ * @returns {Promise<{ objectUrl: string, fromCache: boolean, bytes: { received: number, total: number } }>}
+ */
+export async function loadCachedOrRemoteAsset({
+  assetId = null,
+  remoteUrl = null,
+  onProgress = null
+} = {}) {
+  const id = assetId || extractAssetIdFromUrl(remoteUrl)
+  const url = absoluteAssetUrl(remoteUrl, id)
+  if (!url && !id) {
+    throw new Error('URL de asset inválida')
+  }
+
+  if (id) {
+    const cachedUrl = await resolveAssetUrl(id)
+    if (cachedUrl) {
+      const record = await getAssetRecord(id)
+      const size = record?.blob?.size || 0
+      return {
+        objectUrl: cachedUrl,
+        fromCache: true,
+        bytes: { received: size, total: size }
+      }
+    }
+  }
+
+  const inflightKey = id || url
+  if (inflightAssetLoads.has(inflightKey)) {
+    return inflightAssetLoads.get(inflightKey)
+  }
+
+  const promise = (async () => {
+    const response = await fetch(url)
+    if (!response.ok) {
+      throw new Error(
+        `Não achou o arquivo no servidor (${response.status}). Confirme npm run server.`
+      )
+    }
+
+    const contentType = (response.headers.get('content-type') || '').toLowerCase()
+    if (contentType.includes('text/html')) {
+      throw new Error(
+        'O FBX veio do Vite (HTML), não do servidor. Confira VITE_SERVER_URL no .env (porta 4000).'
+      )
+    }
+
+    const total = Number(response.headers.get('content-length')) || 0
+    let blob
+
+    if (!response.body?.getReader) {
+      blob = await response.blob()
+      onProgress?.({ received: blob.size, total: blob.size })
+    } else {
+      const reader = response.body.getReader()
+      const chunks = []
+      let received = 0
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+        chunks.push(value)
+        received += value.byteLength
+        onProgress?.({ received, total })
+      }
+      blob = new Blob(chunks, {
+        type: response.headers.get('content-type') || 'application/octet-stream'
+      })
+    }
+
+    const size = blob.size
+    let objectUrl = null
+
+    if (id) {
+      const fileName = decodeURIComponent(
+        response.headers
+          .get('content-disposition')
+          ?.match(/filename\*?=(?:UTF-8''|")?([^";]+)"?/i)?.[1] || `asset-${id}`
+      )
+      objectUrl = await cacheAssetBlob(id, blob, {
+        name: fileName,
+        mimeType: blob.type || contentType || 'application/octet-stream',
+        remoteUrl: url
+      })
+    }
+
+    if (!objectUrl) {
+      objectUrl = trackObjectUrl(URL.createObjectURL(blob))
+    }
+
+    return {
+      objectUrl,
+      fromCache: false,
+      bytes: { received: size, total: total || size }
+    }
+  })()
+
+  inflightAssetLoads.set(inflightKey, promise)
+  try {
+    return await promise
+  } finally {
+    inflightAssetLoads.delete(inflightKey)
+  }
+}
+
+/**
+ * Importa FBX / GLB / GLTF e devolve metadados + ObjectURL.
+ * @param {File} file
+ * @param {{ roomId?: string, assetId?: string }} [options]
+ */
+export async function importModelFile(file, options = {}) {
+  if (!file) throw new Error('Nenhum arquivo selecionado.')
+  if (!isModelFile(file)) {
+    throw new Error('Formato inválido. Use .fbx, .glb ou .gltf.')
+  }
+
+  const format = detectModelFormat(file)
+  const mimeFallback =
+    format === 'glb'
+      ? 'model/gltf-binary'
+      : format === 'gltf'
+        ? 'model/gltf+json'
+        : 'application/octet-stream'
+
+  const persisted = await persistAssetFile(file, {
+    name: file.name,
+    mimeType: file.type || mimeFallback,
+    assetId: options.assetId || undefined
+  })
+
+  return {
+    format,
+    name: persisted.name,
+    assetId: persisted.assetId,
+    remoteUrl: persisted.remoteUrl || (persisted.assetId ? `/assets/${persisted.assetId}` : null),
+    objectUrl: persisted.objectUrl,
+    scale: defaultScaleForFormat(format),
+    position: { x: 0, y: 0, z: 0 },
+    rotationY: 0,
+    textureMap: null
+  }
+}
+
+function isZipFile(file) {
+  if (!file) return false
+  const name = String(file.name || '').toLowerCase()
+  return (
+    name.endsWith('.zip') ||
+    file.type === 'application/zip' ||
+    file.type === 'application/x-zip-compressed'
+  )
+}
+
+/**
+ * Importa modelo com texturas companheiras (multi-file ou zip).
+ * @param {FileList|File[]} files
+ * @param {{ roomId?: string, assetId?: string }} [options]
+ */
+export async function importModelBundle(files, options = {}) {
+  const list = Array.from(files || []).filter(Boolean)
+  if (!list.length) throw new Error('Nenhum arquivo selecionado.')
+
+  /** @type {File[]} */
+  let working = list
+  if (list.length === 1 && isZipFile(list[0])) {
+    const JSZip = (await import('jszip')).default
+    const zip = await JSZip.loadAsync(list[0])
+    working = []
+    for (const entry of Object.values(zip.files)) {
+      if (entry.dir) continue
+      const name = entry.name.split('/').pop()
+      if (!name || name.startsWith('.')) continue
+      const lower = name.toLowerCase()
+      const blob = await entry.async('blob')
+      let mime = 'application/octet-stream'
+      if (/\.png$/i.test(lower)) mime = 'image/png'
+      else if (/\.jpe?g$/i.test(lower)) mime = 'image/jpeg'
+      else if (/\.webp$/i.test(lower)) mime = 'image/webp'
+      else if (/\.glb$/i.test(lower)) mime = 'model/gltf-binary'
+      else if (/\.gltf$/i.test(lower)) mime = 'model/gltf+json'
+      working.push(new File([blob], name, { type: mime }))
+    }
+  }
+
+  const modelFile =
+    working.find((f) => isModelFile(f) && detectModelFormat(f) !== 'fbx') ||
+    working.find((f) => isModelFile(f))
+  if (!modelFile) {
+    throw new Error(
+      'Selecione um .glb (preferido), .gltf, .fbx — ou um .zip com o modelo.'
+    )
+  }
+
+  const textures = working.filter((f) => f !== modelFile && isImageFile(f))
+  const meta = await importModelFile(modelFile, options)
+
+  /** @type {Record<string, string>} */
+  const textureMap = {}
+  for (const tex of textures) {
+    const persisted = await persistAssetFile(tex, {
+      name: tex.name,
+      mimeType: tex.type || 'application/octet-stream'
+    })
+    const base = String(tex.name || '').split(/[/\\]/).pop()
+    if (base && persisted.objectUrl) {
+      textureMap[base] = persisted.objectUrl
+      textureMap[base.toLowerCase()] = persisted.objectUrl
+    }
+  }
+
+  return {
+    ...meta,
+    textureMap: Object.keys(textureMap).length ? textureMap : null,
+    textureCount: textures.length
+  }
+}
+
+/**
+ * @deprecated Prefira importModelFile — mantido para testes/compat.
+ * @param {File} file
+ * @param {{ roomId?: string, assetId?: string }} [options]
+ */
+export async function importFbxFile(file, options = {}) {
   if (!file) throw new Error('Nenhum arquivo selecionado.')
   if (!isFbxFile(file)) {
     throw new Error('Formato inválido. Selecione um arquivo .fbx.')
   }
-
-  const persisted = await persistAssetFile(file)
-  return {
-    format: 'fbx',
-    name: persisted.name,
-    assetId: persisted.assetId,
-    objectUrl: persisted.objectUrl,
-    scale: 0.01,
-    position: { x: 0, y: 0, z: 0 },
-    rotationY: 0
-  }
+  return importModelFile(file, options)
 }
 
 /**
@@ -297,6 +600,8 @@ if (typeof window !== 'undefined') {
 
 export const assetService = {
   importFbxFile,
+  importModelFile,
+  importModelBundle,
   importImageFile,
   persistAssetFile,
   resolveAssetUrl,

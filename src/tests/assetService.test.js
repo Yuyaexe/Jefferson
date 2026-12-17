@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import {
   importFbxFile,
+  importModelFile,
   importImageFile,
   revokeAssetUrl,
   revokeAllAssetUrls,
@@ -9,6 +10,9 @@ import {
   hydrateEnvironment,
   hydrateObjects,
   isFbxFile,
+  isGltfFile,
+  isModelFile,
+  detectModelFormat,
   isImageFile
 } from '../services/assetService'
 
@@ -28,10 +32,14 @@ describe('assetService', () => {
     vi.restoreAllMocks()
   })
 
-  it('valida extensão .fbx', () => {
+  it('valida extensão .fbx / .glb', () => {
     expect(isFbxFile({ name: 'mapa.fbx' })).toBe(true)
     expect(isFbxFile({ name: 'mapa.FBX' })).toBe(true)
     expect(isFbxFile({ name: 'mapa.glb' })).toBe(false)
+    expect(isGltfFile({ name: 'cidade.glb' })).toBe(true)
+    expect(isGltfFile({ name: 'cena.gltf' })).toBe(true)
+    expect(isModelFile({ name: 'cidade.glb' })).toBe(true)
+    expect(detectModelFormat({ name: 'cidade.glb' })).toBe('glb')
   })
 
   it('cria ObjectURL e assetId para FBX válido', async () => {
@@ -47,10 +55,27 @@ describe('assetService', () => {
     expect(URL.createObjectURL).toHaveBeenCalled()
   })
 
-  it('rejeita arquivo sem .fbx', async () => {
+  it('importa GLB com scale 1', async () => {
+    URL.createObjectURL = vi.fn().mockReturnValue('blob:test-glb')
+    const file = new File(['fake'], 'cidade.glb', { type: 'model/gltf-binary' })
+    const meta = await importModelFile(file)
+
+    expect(meta.format).toBe('glb')
+    expect(meta.name).toBe('cidade.glb')
+    expect(meta.objectUrl).toBe('blob:test-glb')
+    expect(meta.scale).toBe(1)
+  })
+
+  it('rejeita arquivo sem .fbx em importFbxFile', async () => {
     const file = new File(['x'], 'scene.glb')
     await expect(importFbxFile(file)).rejects.toThrow(/fbx/i)
   })
+
+  it('rejeita formato estranho em importModelFile', async () => {
+    const file = new File(['x'], 'scene.obj')
+    await expect(importModelFile(file)).rejects.toThrow(/fbx|glb|gltf/i)
+  })
+
 
   it('revoga ObjectURL', async () => {
     URL.createObjectURL = vi.fn().mockReturnValue('blob:to-revoke')

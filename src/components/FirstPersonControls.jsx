@@ -63,10 +63,18 @@ export function FirstPersonControls({
   const doorDragging = useGameStore((state) => state.ui?.doorDragging)
   const selectedTokenId = useGameStore((state) => state.ui?.selectedTokenId)
   const showEditor = useGameStore((state) => state.ui?.showEditor)
+  const viewRole = useGameStore((state) => state.ui?.viewRole) || 'master'
+  const directorPose = useGameStore((state) => state.ui?.directorPose)
+  const directorId = useGameStore((state) => state.ui?.directorId)
+  const currentPlayerId = useGameStore((state) => state.currentPlayer?.id)
   const selectToken = useGameStore((state) => state.selectToken)
   const clearTokenWalk = useGameStore((state) => state.clearTokenWalk)
   const setWalkTokenMode = useGameStore((state) => state.setWalkTokenMode)
   const setTransformMode = useGameStore((state) => state.setTransformMode)
+  const publishDirectorPose = useGameStore((state) => state.publishDirectorPose)
+  const toggleUiHidden = useGameStore((state) => state.toggleUiHidden)
+  const isSpectator = viewRole === 'spectator'
+  const isDirector = Boolean(directorId && currentPlayerId && directorId === currentPlayerId)
 
   const placeTokenModeRef = useRef(placeTokenMode)
   const walkTokenModeRef = useRef(walkTokenMode)
@@ -95,6 +103,11 @@ export function FirstPersonControls({
   const lastGoToTick = useRef(0)
   const lastReportedRot = useRef({ yaw: null, pitch: null, roll: null })
   const lookDirScratch = useRef(new THREE.Vector3())
+  const lastDirectorPublish = useRef(0)
+  const isSpectatorRef = useRef(isSpectator)
+  const isDirectorRef = useRef(isDirector)
+  isSpectatorRef.current = isSpectator
+  isDirectorRef.current = isDirector
 
   const syncCameraFromEuler = (yaw, pitch, roll) => {
     camera.rotation.order = 'YXZ'
@@ -199,18 +212,20 @@ export function FirstPersonControls({
   }, [selectedTokenId])
 
   useEffect(() => {
-    const [x, , z] = spawnPosition
-    camera.position.set(x, eyeHeight, z)
+    const [x, y, z] = spawnPosition
+    camera.position.set(x, typeof y === 'number' ? y : eyeHeight, z)
     targetEuler.current = { yaw: 0, pitch: 0, roll: 0 }
     currentEuler.current = { yaw: 0, pitch: 0, roll: 0 }
     syncCameraFromEuler(0, 0, 0)
     reportRotation(0, 0, 0)
     velocity.current.set(0, 0, 0)
     onSpeedChangeRef.current?.(speedRef.current)
+    // Só no mount — não reaplicar spawn ao trocar editor/UI
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [camera, eyeHeight])
 
   useEffect(() => {
+    if (isSpectator) return
     if (!cameraGoTo?.tick || cameraGoTo.tick === lastGoToTick.current) return
     lastGoToTick.current = cameraGoTo.tick
 
@@ -233,7 +248,33 @@ export function FirstPersonControls({
     targetEuler.current = { yaw, pitch, roll: 0 }
     currentEuler.current = { yaw, pitch, roll: 0 }
     syncCameraFromEuler(yaw, pitch, 0)
-  }, [camera, cameraGoTo, eyeHeight])
+  }, [camera, cameraGoTo, eyeHeight, isSpectator])
+
+  // Telespectador segue a câmera do diretor
+  useEffect(() => {
+    if (!isSpectator || !directorPose?.tick) return
+    if (typeof directorPose.x !== 'number' || typeof directorPose.z !== 'number') return
+    const y = typeof directorPose.y === 'number' ? directorPose.y : eyeHeight
+    camera.position.set(directorPose.x, y, directorPose.z)
+    velocity.current.set(0, 0, 0)
+    keysRef.current.clear()
+
+    let yaw = Number(directorPose.yaw) || 0
+    let pitch = Number(directorPose.pitch) || 0
+    let roll = Number(directorPose.roll) || 0
+    if (directorPose.lookAt) {
+      const dx = directorPose.lookAt.x - directorPose.x
+      const dy = directorPose.lookAt.y - y
+      const dz = directorPose.lookAt.z - directorPose.z
+      yaw = Math.atan2(-dx, -dz)
+      const horiz = Math.hypot(dx, dz) || 1e-6
+      pitch = clamp(Math.atan2(dy, horiz), -PITCH_LIMIT, PITCH_LIMIT)
+    }
+    targetEuler.current = { yaw, pitch, roll }
+    currentEuler.current = { yaw, pitch, roll }
+    syncCameraFromEuler(yaw, pitch, roll)
+  }, [camera, directorPose, eyeHeight, isSpectator])
+
 
   useLayoutEffect(() => {
     const el = gl.domElement
@@ -260,6 +301,7 @@ export function FirstPersonControls({
     }
 
     const onClick = () => {
+      if (isSpectatorRef.current) return
       if (showEditorRef.current) return
       if (placeTokenModeRef.current) return
       if (walkTokenModeRef.current) return
@@ -300,6 +342,18 @@ export function FirstPersonControls({
 
     const onKeyDown = (event) => {
       if (isTypingTarget(event.target)) return
+
+      // H: esconder/mostrar UI (mestre / produção)
+      if (event.code === 'KeyH' && !event.repeat && !event.ctrlKey && !event.metaKey) {
+        const role = useGameStore.getState().ui?.viewRole
+        if (role === 'master') {
+          event.preventDefault()
+          toggleUiHidden()
+          return
+        }
+      }
+
+      if (isSpectatorRef.current) return
 
       if (event.code === 'Escape') {
         event.preventDefault()
@@ -484,7 +538,7 @@ export function FirstPersonControls({
       window.removeEventListener('wheel', onWheel)
       exitPointerLockFallback()
     }
-  }, [gl, selectToken, clearTokenWalk, setWalkTokenMode, setTransformMode])
+  }, [gl, selectToken, clearTokenWalk, setWalkTokenMode, setTransformMode, toggleUiHidden])
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05)
@@ -493,6 +547,14 @@ export function FirstPersonControls({
     const look = currentEuler.current
     const locked = lockedRef.current
     const editing = showEditorRef.current
+
+    if (isSpectatorRef.current) {
+      look.yaw = THREE.MathUtils.damp(look.yaw, target.yaw, LOOK_DAMP, dt)
+      look.pitch = THREE.MathUtils.damp(look.pitch, target.pitch, LOOK_DAMP, dt)
+      look.roll = THREE.MathUtils.damp(look.roll, target.roll, LOOK_DAMP, dt)
+      syncCameraFromEuler(look.yaw, look.pitch, look.roll)
+      return
+    }
 
     // Q / E: inclinação 360° contínua (só com câmera livre)
     if (locked && !editing) {
@@ -547,19 +609,32 @@ export function FirstPersonControls({
     }
 
     camera.getWorldDirection(lookDirScratch.current)
-    cameraPoseRef.current = {
+    const pose = {
       x: camera.position.x,
       y: camera.position.y,
       z: camera.position.z,
+      yaw: look.yaw,
+      pitch: look.pitch,
+      roll: look.roll,
       lookAt: {
         x: camera.position.x + lookDirScratch.current.x * 5,
         y: camera.position.y + lookDirScratch.current.y * 5,
         z: camera.position.z + lookDirScratch.current.z * 5
       }
     }
+    cameraPoseRef.current = pose
+
+    if (isDirectorRef.current) {
+      const now = performance.now()
+      if (now - lastDirectorPublish.current > 80) {
+        lastDirectorPublish.current = now
+        publishDirectorPose(pose)
+      }
+    }
   })
 
   return null
 }
+
 
 export default FirstPersonControls

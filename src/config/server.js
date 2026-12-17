@@ -57,6 +57,14 @@ io.on('connection', (socket) => {
   socket.on('map-update', ({ map }) => {
     socket.to(socket.rooms).emit('map-updated', { map })
   })
+
+  socket.on('player-action', ({ action, data }) => {
+    const payload = { action, data, playerId: socket.id }
+    for (const room of socket.rooms) {
+      if (room === socket.id) continue
+      socket.to(room).emit('player-action', payload)
+    }
+  })
   
   socket.on('disconnect', () => {
     console.log(`❌ Usuário desconectado: ${socket.id}`)
