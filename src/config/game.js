@@ -94,8 +94,36 @@ export const SOCKET_EVENTS = {
   OBJECT_ADDED: 'object-added',
   OBJECT_REMOVED: 'object-removed',
   OBJECT_MOVED: 'object-moved',
-  PLAYER_ACTION: 'player-action'
+  PLAYER_ACTION: 'player-action',
+  ROOM_STATE: 'room-state',
+  CHAT_MESSAGE: 'chat-message',
+  COMBAT_UPDATED: 'combat-updated',
+  ATMOSPHERE_CUE: 'atmosphere-cue',
+  SETTINGS_UPDATED: 'settings-updated',
+  ADD_OBJECT: 'add-object',
+  REMOVE_OBJECT: 'remove-object',
+  MOVE_OBJECT: 'move-object',
+  DISCONNECT_PLAYER: 'disconnect-player'
 }
+
+/** Eventos locais (window CustomEvent) espelhados pelo multiplayerService */
+export const LOCAL_SOCKET_EVENTS = [
+  'players:update',
+  'player:joined',
+  'player:left',
+  'player:moved',
+  'map:updated',
+  'object:added',
+  'object:removed',
+  'object:moved',
+  'player:action',
+  'room:state',
+  'chat:message',
+  'combat:updated',
+  'atmosphere:cue',
+  'settings:updated',
+  'error'
+]
 
 /**
  * Chaves de armazenamento local

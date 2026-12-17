@@ -522,6 +522,81 @@ export function duplicateSheetInLibrary(library, sheetId) {
   return addSheetToLibrary(library, copy)
 }
 
+/** Exporta biblioteca (ou uma ficha) como JSON baixável. */
+export function exportLibraryJson(library = null, sheetId = null) {
+  const lib = library || loadLibrary()
+  const payload = sheetId
+    ? {
+        version: 1,
+        type: 'rpg-maestro-op-sheet',
+        exportedAt: new Date().toISOString(),
+        sheet: lib.sheets[sheetId] || null
+      }
+    : {
+        version: 1,
+        type: 'rpg-maestro-op-library',
+        exportedAt: new Date().toISOString(),
+        library: lib
+      }
+  return JSON.stringify(payload, null, 2)
+}
+
+export function downloadLibraryJson(library = null, sheetId = null) {
+  const json = exportLibraryJson(library, sheetId)
+  const blob = new Blob([json], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = sheetId
+    ? `ficha-${sheetId}.json`
+    : `biblioteca-op-${new Date().toISOString().slice(0, 10)}.json`
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
+/** Importa JSON de ficha ou biblioteca; mescla na lib atual. */
+export function importLibraryJson(raw, library = null) {
+  const lib = library || loadLibrary()
+  const data = typeof raw === 'string' ? JSON.parse(raw) : raw
+  if (!data || typeof data !== 'object') throw new Error('JSON inválido')
+
+  if (data.type === 'rpg-maestro-op-sheet' && data.sheet) {
+    const sheet = { ...data.sheet, id: data.sheet.id || newSheetId() }
+    return addSheetToLibrary(lib, sheet)
+  }
+
+  if (data.type === 'rpg-maestro-op-library' && data.library) {
+    const incoming = data.library
+    let next = { ...lib }
+    for (const id of incoming.order || Object.keys(incoming.sheets || {})) {
+      const sheet = incoming.sheets?.[id]
+      if (!sheet) continue
+      const entry = { ...sheet, id: sheet.id || newSheetId() }
+      next = addSheetToLibrary(next, entry)
+    }
+    return next
+  }
+
+  // ficha crua
+  if (data.attributes || data.vitals) {
+    return addSheetToLibrary(lib, { ...data, id: data.id || newSheetId() })
+  }
+
+  throw new Error('Formato de importação não reconhecido')
+}
+
+/** Catálogo leve de rituais (nome, círculo, PE, DT base). */
+export const RITUAL_CATALOG = [
+  { id: 'conhecido', name: 'Conhecido', circulo: 1, pe: 1, dtBonus: 0 },
+  { id: 'espirais-da-perdição', name: 'Espirais da Perdição', circulo: 1, pe: 1, dtBonus: 0 },
+  { id: 'terceiro-olho', name: 'Terceiro Olho', circulo: 1, pe: 1, dtBonus: 0 },
+  { id: 'ciclo-vital', name: 'Ciclo Vital', circulo: 2, pe: 2, dtBonus: 0 },
+  { id: 'invadir-mente', name: 'Invadir Mente', circulo: 2, pe: 2, dtBonus: 0 },
+  { id: 'portal', name: 'Portal', circulo: 3, pe: 3, dtBonus: 0 },
+  { id: 'amaldicoar', name: 'Amaldiçoar', circulo: 2, pe: 2, dtBonus: 0 },
+  { id: 'descarnar', name: 'Descarnar', circulo: 3, pe: 3, dtBonus: 0 }
+]
+
 function mergeSheet(base, patch) {
   if (!patch || typeof patch !== 'object') return base
   const next = {

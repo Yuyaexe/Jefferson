@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from 'react'
 import { CharacterSheet } from '../components/CharacterSheet'
+import { ChatPanel } from '../components/ChatPanel'
 import { CombatTracker } from '../components/CombatTracker'
+import { FogOfWar } from '../components/FogOfWar'
 import { LocalBookViewer } from '../components/LocalBookViewer'
 import { Map3D } from '../components/Map3D'
+import { PlayerHud } from '../components/PlayerHud'
 import { useGameStore } from '../stores/gameStore'
 
 function roleLabel(viewRole, isMaster) {
@@ -375,8 +378,25 @@ export function GameView() {
       <main className="game-main">
         <div className="map-wrapper">
           <Map3D />
+          <FogOfWar />
         </div>
       </main>
+
+      {!hideChrome && (
+        <>
+          <PlayerHud
+            onOpenSheet={(id) => openSheet(id)}
+            onOpenCombat={() => setCombatOpen(true)}
+          />
+          <ChatPanel />
+        </>
+      )}
+
+      {viewRole === 'spectator' && (
+        <div className="spectator-badge" aria-hidden="true">
+          Transmissão · TV
+        </div>
+      )}
 
       <CharacterSheet
         open={sheetOpen}

@@ -129,6 +129,52 @@ class SceneSaveService {
     writeStorage(next)
     return next.length !== scenes.length
   }
+
+  /** Exporta uma cena (JSON sem blobs — só assetIds). */
+  exportSceneJson(id) {
+    const scene = this.getScene(id)
+    if (!scene) throw new Error('Cena não encontrada.')
+    return JSON.stringify(
+      {
+        version: 1,
+        type: 'rpg-maestro-scene',
+        exportedAt: new Date().toISOString(),
+        scene
+      },
+      null,
+      2
+    )
+  }
+
+  downloadScene(id) {
+    const json = this.exportSceneJson(id)
+    const scene = this.getScene(id)
+    const blob = new Blob([json], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `cena-${(scene?.name || id).replace(/\s+/g, '-')}.json`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  /** Importa JSON de cena para a biblioteca local. */
+  importSceneJson(raw) {
+    const data = typeof raw === 'string' ? JSON.parse(raw) : raw
+    const scene = data?.scene || data
+    if (!scene?.map && !scene?.objects) {
+      throw new Error('JSON de cena inválido')
+    }
+    return this.saveScene(
+      {
+        name: scene.name || `Importada ${new Date().toLocaleString('pt-BR')}`,
+        map: scene.map || {},
+        objects: scene.objects || scene.map?.entities || [],
+        tokenFolders: scene.tokenFolders || []
+      },
+      {}
+    )
+  }
 }
 
 export const sceneSaveService = new SceneSaveService()

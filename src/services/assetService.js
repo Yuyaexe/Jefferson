@@ -4,6 +4,8 @@
  * salvar/carregar cena e ao reload da página.
  */
 
+import { GAME_CONFIG } from '../config/game'
+
 const DB_NAME = 'rpg-maestro-assets'
 const DB_VERSION = 1
 const STORE_NAME = 'blobs'
@@ -187,6 +189,43 @@ export function extractAssetIdFromUrl(url) {
   if (!url || typeof url !== 'string') return null
   const match = url.match(/\/assets\/([^/?#]+)/i)
   return match?.[1] || null
+}
+
+/**
+ * Resolve URL absoluta do asset no servidor (ou blob: local).
+ * @param {string|null|undefined} remoteUrl
+ * @param {string|null|undefined} assetId
+ */
+export function absoluteAssetUrl(remoteUrl = null, assetId = null) {
+  if (remoteUrl && typeof remoteUrl === 'string') {
+    if (
+      remoteUrl.startsWith('blob:') ||
+      remoteUrl.startsWith('data:') ||
+      /^https?:\/\//i.test(remoteUrl)
+    ) {
+      return remoteUrl
+    }
+  }
+  const id = assetId || extractAssetIdFromUrl(remoteUrl)
+  if (!id) return remoteUrl || null
+  const base = String(GAME_CONFIG.SERVER_URL || 'http://localhost:4000').replace(/\/$/, '')
+  return `${base}/assets/${id}`
+}
+
+/**
+ * Envia blob para o servidor (POST multipart).
+ * @param {string} assetId
+ * @param {Blob} blob
+ * @param {string} [fileName]
+ */
+export async function uploadAssetToServer(assetId, blob, fileName = 'asset.bin') {
+  if (!assetId || !blob) return null
+  const base = String(GAME_CONFIG.SERVER_URL || '').replace(/\/$/, '')
+  const form = new FormData()
+  form.append('file', blob, fileName)
+  const res = await fetch(`${base}/assets/${assetId}`, { method: 'POST', body: form })
+  if (!res.ok) throw new Error(`Upload falhou (${res.status})`)
+  return res.json()
 }
 
 /**

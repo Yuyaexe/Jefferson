@@ -1,5 +1,5 @@
 import { io } from 'socket.io-client'
-import { GAME_CONFIG } from '../config/game'
+import { GAME_CONFIG, SOCKET_EVENTS } from '../config/game'
 
 /**
  * Serviço de conexão multiplayer
@@ -10,6 +10,7 @@ class MultiplayerService {
     this.isConnected = false
     this.reconnectAttempts = 0
     this.maxReconnectAttempts = 5
+    this.currentRoomId = null
   }
 
   /**
@@ -46,13 +47,12 @@ class MultiplayerService {
           clearTimeout(timer)
           this.isConnected = true
           console.log('Conectado ao servidor multiplayer')
-          
-          // Envia informações do jogador
-          this.socket.emit('player-join', {
+
+          this.socket.emit(SOCKET_EVENTS.PLAYER_JOIN, {
             name: playerName,
             timestamp: Date.now()
           })
-          
+
           finish(true)
         })
 
@@ -67,7 +67,6 @@ class MultiplayerService {
           finish(false, error)
         })
 
-        // Ouve eventos do servidor
         this._setupEventListeners()
       } catch (error) {
         clearTimeout(timer)
@@ -76,181 +75,116 @@ class MultiplayerService {
     })
   }
 
-  /**
-   * Desconecta do servidor
-   */
   disconnect() {
     if (this.socket) {
       this.socket.disconnect()
       this.isConnected = false
       this.socket = null
+      this.currentRoomId = null
     }
   }
 
-  /**
-   * Desconecta um jogador específico (para uso do mestre)
-   * @param {string} playerId - ID do jogador a desconectar
-   */
   disconnectPlayer(playerId) {
     if (!this.socket || !this.isConnected) return
-    
     this.socket.emit('disconnect-player', { playerId })
   }
 
   /**
-   * Entra em uma sala
-   * @param {string} roomId - ID da sala
+   * Entra em uma sala (servidor autoritativo)
+   * @param {string|object} roomIdOrPayload
    */
-  joinRoom(roomId) {
+  joinRoom(roomIdOrPayload) {
     if (!this.socket || !this.isConnected) return
-    
-    this.socket.emit('join-room', { roomId })
+    const payload =
+      typeof roomIdOrPayload === 'string'
+        ? { roomId: roomIdOrPayload }
+        : roomIdOrPayload || {}
+    this.currentRoomId = payload.roomId || payload.inviteCode || null
+    this.socket.emit(SOCKET_EVENTS.ROOM_JOIN, payload)
   }
 
-  /**
-   * Sai da sala atual
-   */
   leaveRoom() {
     if (!this.socket || !this.isConnected) return
-    
-    this.socket.emit('leave-room')
+    this.socket.emit(SOCKET_EVENTS.ROOM_LEAVE)
+    this.currentRoomId = null
   }
 
-  /**
-   * Envia atualização de posição do jogador
-   * @param {Object} position - Nova posição
-   */
-  sendPositionUpdate(position) {
+  sendPositionUpdate(position, playerId = null) {
     if (!this.socket || !this.isConnected) return
-    
-    this.socket.emit('player-move', { position })
+    this.socket.emit(SOCKET_EVENTS.PLAYER_MOVE, { position, playerId })
   }
 
-  /**
-   * Envia interação do jogador
-   * @param {string} action - Tipo de ação
-   * @param {Object} data - Dados da ação
-   */
   sendAction(action, data = {}) {
     if (!this.socket || !this.isConnected) return
-    
-    this.socket.emit('player-action', { action, data })
+    this.socket.emit(SOCKET_EVENTS.PLAYER_ACTION, { action, data })
   }
 
-  /**
-   * Atualiza o estado da sala
-   * @param {Object} map - Novo mapa
-   */
   sendMapUpdate(map) {
     if (!this.socket || !this.isConnected) return
-    
-    this.socket.emit('map-update', { map })
+    this.socket.emit(SOCKET_EVENTS.MAP_UPDATE, { map })
   }
 
-  /**
-   * Adiciona um objeto ao mapa
-   * @param {Object} object - Objeto a adicionar
-   */
   addObject(object) {
     if (!this.socket || !this.isConnected) return
-    
     this.socket.emit('add-object', { object })
   }
 
-  /**
-   * Remove um objeto do mapa
-   * @param {string} objectId - ID do objeto
-   */
   removeObject(objectId) {
     if (!this.socket || !this.isConnected) return
-    
     this.socket.emit('remove-object', { objectId })
   }
 
-  /**
-   * Move um objeto no mapa
-   * @param {string} objectId - ID do objeto
-   * @param {Object} position - Nova posição
-   */
-  moveObject(objectId, position) {
+  moveObject(objectId, position, updates = null) {
     if (!this.socket || !this.isConnected) return
-    
-    this.socket.emit('move-object', { objectId, position })
+    this.socket.emit('move-object', { objectId, position, updates })
   }
 
-  /**
-   * Envolve eventos do servidor
-   * @private
-   */
+  sendChat(message, extra = {}) {
+    this.sendAction('chat', { message, ...extra })
+  }
+
+  sendCombatSync(combat) {
+    this.sendAction('combat-sync', { combat })
+  }
+
+  sendAtmosphereCue(atmosphere, label = '') {
+    this.sendAction('atmosphere-cue', { atmosphere, label })
+  }
+
   _setupEventListeners() {
-    // Atualização de jogadores
-    this.socket.on('players-update', (players) => {
-      this._emitLocal('players:update', players)
-    })
+    const relay = (socketEvent, localEvent, mapFn = (d) => d) => {
+      this.socket.on(socketEvent, (data) => {
+        this._emitLocal(localEvent, mapFn(data))
+      })
+    }
 
-    // Entrada de novo jogador
-    this.socket.on('player-joined', (player) => {
-      this._emitLocal('player:joined', player)
-    })
-
-    // Saída de jogador
-    this.socket.on('player-left', (playerId) => {
-      this._emitLocal('player:left', playerId)
-    })
-
-    // Atualização do mapa
-    this.socket.on('map-updated', (map) => {
-      this._emitLocal('map:updated', map)
-    })
-
-    // Novo objeto
-    this.socket.on('object-added', (object) => {
-      this._emitLocal('object:added', object)
-    })
-
-    // Objeto removido
-    this.socket.on('object-removed', (objectId) => {
-      this._emitLocal('object:removed', objectId)
-    })
-
-    // Objeto movido
-    this.socket.on('object-moved', ({ objectId, position }) => {
-      this._emitLocal('object:moved', { objectId, position })
-    })
-
-    // Ação de jogador
-    this.socket.on('player-action', (action) => {
-      this._emitLocal('player:action', action)
-    })
-
-    // Erro
-    this.socket.on('error', (error) => {
-      console.error('Erro do servidor:', error)
-      this._emitLocal('error', error)
-    })
+    relay(SOCKET_EVENTS.PLAYERS_UPDATE, 'players:update')
+    relay('player-joined', 'player:joined')
+    relay(SOCKET_EVENTS.PLAYER_LEAVE, 'player:left')
+    relay(SOCKET_EVENTS.MAP_UPDATED, 'map:updated', (data) => data?.map ?? data)
+    relay(SOCKET_EVENTS.OBJECT_ADDED, 'object:added')
+    relay(SOCKET_EVENTS.OBJECT_REMOVED, 'object:removed')
+    relay(SOCKET_EVENTS.OBJECT_MOVED, 'object:moved')
+    relay(SOCKET_EVENTS.PLAYER_ACTION, 'player:action')
+    relay('player-moved', 'player:moved')
+    relay('room-state', 'room:state')
+    relay('chat-message', 'chat:message')
+    relay('combat-updated', 'combat:updated')
+    relay('atmosphere-cue', 'atmosphere:cue')
+    relay('settings-updated', 'settings:updated')
+    relay('error', 'error')
   }
 
-  /**
-   * Emite evento local (para uso com event bus)
-   * @param {string} event - Nome do evento
-   * @param {*} data - Dados do evento
-   * @private
-   */
   _emitLocal(event, data) {
     if (typeof window !== 'undefined' && window.dispatchEvent) {
       window.dispatchEvent(new CustomEvent(event, { detail: data }))
     }
   }
 
-  /**
-   * Verifica se está conectado
-   * @returns {boolean}
-   */
   getConnectionStatus() {
     return this.isConnected
   }
 }
 
-// Singleton
 export const multiplayerService = new MultiplayerService()
 export default multiplayerService

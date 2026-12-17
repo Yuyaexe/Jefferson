@@ -16,11 +16,14 @@ import {
   createExampleSheet,
   createTutorialExampleSheet,
   addSheetToLibrary,
+  downloadLibraryJson,
   duplicateSheetInLibrary,
+  importLibraryJson,
   listSheetSummaries,
   loadLibrary,
   loadSheet,
   removeSheetFromLibrary,
+  RITUAL_CATALOG,
   rollAttributeCheck,
   rollDiceExpression,
   rollMany,
@@ -427,6 +430,39 @@ export function CharacterSheet({ open, onClose, focusSheetId = null, onOpenBook 
               <button type="button" className="cs-ghost-btn cs-icon-btn--danger" onClick={deleteSheet}>
                 Apagar
               </button>
+              <button
+                type="button"
+                className="cs-ghost-btn"
+                onClick={() => downloadLibraryJson(library)}
+                title="Exportar biblioteca JSON"
+              >
+                Exportar
+              </button>
+              <label className="cs-ghost-btn" style={{ cursor: 'pointer' }}>
+                Importar
+                <input
+                  type="file"
+                  accept="application/json,.json"
+                  hidden
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0]
+                    e.target.value = ''
+                    if (!file) return
+                    try {
+                      const text = await file.text()
+                      const next = importLibraryJson(text, library)
+                      saveLibrary(next)
+                      setLibrary(next)
+                      const active = next.sheets[next.activeId]
+                      if (active) setSheet(active)
+                      setSavedFlash(true)
+                      setTimeout(() => setSavedFlash(false), 1200)
+                    } catch (err) {
+                      window.alert(err?.message || 'Falha ao importar')
+                    }
+                  }}
+                />
+              </label>
             </div>
           </aside>
         )}
@@ -1213,6 +1249,55 @@ export function CharacterSheet({ open, onClose, focusSheetId = null, onOpenBook 
                         }
                       />
                     </div>
+                  </div>
+                  <div className="cs-ritual-catalog">
+                    <h4>Catálogo rápido</h4>
+                    <ul>
+                      {RITUAL_CATALOG.map((r) => (
+                        <li key={r.id}>
+                          <span>
+                            <strong>{r.name}</strong> · C{r.circulo} · {r.pe} PE
+                          </span>
+                          <button
+                            type="button"
+                            className="cs-ghost-btn"
+                            onClick={() => {
+                              const pe = Number(sheet.vitals?.esforco?.current) || 0
+                              if (pe < r.pe) {
+                                setLastRoll({
+                                  expr: r.name,
+                                  detail: 'PE insuficiente',
+                                  ok: false,
+                                  total: 0
+                                })
+                                return
+                              }
+                              const nextPe = pe - r.pe
+                              patch({
+                                vitals: {
+                                  ...sheet.vitals,
+                                  esforco: {
+                                    ...sheet.vitals.esforco,
+                                    current: nextPe
+                                  }
+                                }
+                              })
+                              const check = rollSkillCheck(sheet, 'ocultismo')
+                              const dt = ritualDt.total + (r.dtBonus || 0)
+                              const ok = check.ok && check.total >= dt
+                              setLastRoll({
+                                expr: `${r.name} vs DT ${dt}`,
+                                detail: `${check.detail || ''} · ${ok ? 'sucesso' : 'falha'} (−${r.pe} PE)`,
+                                ok,
+                                total: check.total
+                              })
+                            }}
+                          >
+                            Conjurar
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
                   <textarea
                     className="cs-textarea"

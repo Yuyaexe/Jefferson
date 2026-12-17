@@ -1,61 +1,72 @@
 # RPG Maestro 3D
 
-Aplicativo para mestres de RPG com **mapa 3D** em primeira pessoa, importação de cenários FBX, tokens, interações e suporte a multiplayer.
+Aplicativo para mestres de RPG com **mapa 3D** em primeira pessoa, importação de cenários FBX, tokens, interações, ficha Ordem Paranormal e suporte a multiplayer.
 
-**Versão:** Stable 0.1.0 · [Repositório](https://github.com/Yuyaexe/Jefferson)
+**Versão:** 1.1.0 · Branch de desenvolvimento: `feature/visao-grande` · [Repositório](https://github.com/Yuyaexe/Jefferson)
 
 ## Recursos
 
 - **Mapa 3D** — cenário com Three.js / React Three Fiber
-- **Ambiente FBX** — importe o mapa da mesa; props extras e portas no mesmo fluxo
-- **Câmera em 1ª pessoa** — WASD + Espaço/Ctrl, Q/E para inclinar, R para zerar roll, scroll para velocidade
-- **Modo editor (mestre)** — tecla `B`, gizmo de mover/escalar/rotar no mapa
-- **Tokens** — sprites (inclui GIF animado), pastas/camadas, colocar e andar no mapa
-- **Interações** — portas (abrir/arrastar) e documentos (papel voa até a câmera / overlay da ficha)
-- **Locais (waypoints)** — salve pontos da câmera e volte a eles
-- **Clima / atmosfera** — painel de céu, luz e clima da cena
-- **Cenas** — salvar e carregar estados da mesa (mestre)
-- **Convite** — código para outros jogadores entrarem
-- **Multiplayer** — Socket.IO quando houver servidor; senão roda em modo local
+- **Ambiente FBX/GLB** — importe o mapa da mesa; props extras e portas
+- **Câmera em 1ª pessoa** — WASD + Espaço/Ctrl, Q/E para inclinar
+- **Modo editor (mestre)** — tecla `B`, gizmo de mover/escalar/rotar
+- **Tokens** — sprites (inclui GIF), pastas/camadas
+- **Interações** — portas e documentos
+- **Locais (waypoints)** — salve pontos da câmera
+- **Clima / atmosfera** — céu, luz e clima da cena
+- **Cenas** — salvar e carregar estados da mesa
+- **Ficha Ordem Paranormal** — biblioteca multi-ficha + combate
+- **Chat e rolagens** — `/roll` e mensagens na sala
+- **Convite + multiplayer** — Socket.IO com salas no servidor
+- **Campanhas** — persistência em `server-data/campaigns`
 
 ## Começando
 
 ```bash
 npm install
-npm run dev
+npm run server   # terminal 1 — http://localhost:4000
+npm run dev      # terminal 2 — http://localhost:3000
 ```
-
-Abra o endereço que o Vite mostrar (em geral `http://localhost:5173`).
 
 ### Scripts
 
 | Comando | Descrição |
 |---------|-----------|
-| `npm run dev` | Servidor de desenvolvimento |
+| `npm run dev` | Cliente Vite (porta **3000**) |
+| `npm run server` | Backend Express + Socket.IO (porta **4000**) |
 | `npm run build` | Build de produção |
 | `npm run preview` | Preview do build |
 | `npm run test` | Testes (Vitest) |
 | `npm run lint` | ESLint em `src` |
 
-### Multiplayer (opcional)
+### Variáveis (`.env`)
 
-Por padrão o cliente tenta `http://localhost:4000`. Sem servidor, a partida segue **local**.
-
-Variáveis opcionais (`.env`):
+Copie `.env.example`:
 
 ```env
 VITE_SERVER_URL=http://localhost:4000
 VITE_WS_URL=http://localhost:4000
 ```
 
+Sem servidor, a partida segue **local** (só neste navegador).
+
+### Voltar ao Stable
+
+As mudanças desta atualização ficam em `feature/visao-grande`. Para voltar:
+
+```bash
+git checkout master
+```
+
 ## Como usar
 
-1. Informe seu nome na tela inicial
-2. **Nova partida** (mestre) ou **Entrar** com o código de convite
-3. Importe o ambiente FBX em **Mapa**
-4. Use **Tokens**, **Camadas**, **Locais**, **Clima** e **Cenas** na barra lateral
-5. `B` ativa o editor com gizmo; fora do editor, `F` / clique interage com portas e papéis
-6. Compartilhe o código de convite com os jogadores
+1. Suba `npm run server` e `npm run dev`
+2. Informe seu nome na tela inicial
+3. **Nova partida** (mestre) ou **Entrar** com o código de convite
+4. Importe o ambiente FBX em **Mapa**
+5. Use **Tokens**, **Camadas**, **Locais**, **Clima**, **Cenas**, **Ficha** e **Combate**
+6. `B` ativa o editor; `F` interage com portas e papéis
+7. Compartilhe o código de convite (válido enquanto o servidor estiver rodando)
 
 ## Estrutura
 
@@ -64,12 +75,14 @@ src/
 ├── App.jsx
 ├── entry-client.jsx
 ├── config/           # jogo e servidor
-├── components/       # mapa 3D, UI, editor, interações
+├── components/       # mapa 3D, UI, editor, ficha, combate, chat
 ├── services/         # sala, assets, multiplayer, GIF, cenas
 ├── stores/           # Zustand (gameStore)
+├── data/             # Ordem Paranormal (ficha, regras, combate)
 ├── utils/
 ├── views/            # GameView
 └── tests/
+server-data/          # assets e campanhas (gitignored)
 ```
 
 ## Stack
@@ -77,7 +90,7 @@ src/
 - React 18 + Vite
 - Three.js + React Three Fiber + Drei
 - Zustand
-- Socket.IO client
+- Express + Socket.IO
 - Vitest
 
 ## Licença

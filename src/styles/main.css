@@ -5711,3 +5711,180 @@ body.is-resizing-panel {
     border-bottom: 1px solid var(--lb-line);
   }
 }
+
+/* --- Visão grande: chat, HUD, FoW, spectator, combate --- */
+.chat-panel {
+  position: fixed;
+  left: 12px;
+  bottom: 12px;
+  z-index: 40;
+  width: min(340px, calc(100vw - 24px));
+  max-height: 280px;
+  display: flex;
+  flex-direction: column;
+  background: rgba(12, 12, 14, 0.88);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 10px;
+  color: #f2f2f2;
+  font-size: 13px;
+  backdrop-filter: blur(6px);
+}
+.chat-panel--collapsed { max-height: none; }
+.chat-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.chat-panel__head-actions { display: flex; gap: 6px; }
+.chat-panel__toggle {
+  background: transparent;
+  border: 1px solid rgba(255,255,255,0.2);
+  color: inherit;
+  border-radius: 6px;
+  padding: 2px 8px;
+  cursor: pointer;
+  font-size: 11px;
+}
+.chat-panel__log {
+  flex: 1;
+  overflow: auto;
+  padding: 8px 10px;
+  min-height: 80px;
+  max-height: 160px;
+}
+.chat-line { margin-bottom: 6px; line-height: 1.35; opacity: 0.95; }
+.chat-line--roll code { color: #c9a0ff; }
+.chat-line--ooc { opacity: 0.75; font-style: italic; }
+.chat-line__sys { opacity: 0.7; }
+.chat-panel__form {
+  display: flex;
+  gap: 6px;
+  padding: 8px;
+  border-top: 1px solid rgba(255,255,255,0.08);
+}
+.chat-panel__form input {
+  flex: 1;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 6px;
+  color: inherit;
+  padding: 6px 8px;
+}
+.chat-panel__form button {
+  border: none;
+  border-radius: 6px;
+  background: #a347ff;
+  color: #fff;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+.player-hud {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 40;
+  min-width: 200px;
+  padding: 10px 12px;
+  background: rgba(12, 12, 14, 0.88);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 10px;
+  color: #f2f2f2;
+  font-size: 13px;
+}
+.player-hud__identity { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.player-hud__fog {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(163,71,255,0.25);
+}
+.player-hud__vitals { display: flex; gap: 8px; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+.player-hud__pv { color: #e0555c; }
+.player-hud__san { color: #9b6fd4; }
+.player-hud__pe { color: #e89545; }
+.player-hud__actions { display: flex; gap: 6px; }
+.player-hud__actions button {
+  flex: 1;
+  border: 1px solid rgba(255,255,255,0.2);
+  background: rgba(0,0,0,0.35);
+  color: inherit;
+  border-radius: 6px;
+  padding: 5px 8px;
+  cursor: pointer;
+}
+
+.fog-of-war {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: radial-gradient(circle at center, transparent 20%, rgba(0,0,0,0.85) 75%);
+}
+
+.spectator-badge {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 45;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(0,0,0,0.55);
+  border: 1px solid rgba(255,255,255,0.2);
+  color: #fff;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+
+.game-view--spectator .game-header,
+.game-view--spectator .scene-tools,
+.game-view--spectator .editor-toolbar { display: none !important; }
+
+.ct-cond-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 6px 0;
+}
+.ct-cond-chip {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.18);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.ct-cond-chip.is-on {
+  background: rgba(163,71,255,0.35);
+  border-color: #a347ff;
+}
+
+.cs-ritual-catalog { margin: 10px 0; }
+.cs-ritual-catalog ul { list-style: none; margin: 0; padding: 0; }
+.cs-ritual-catalog li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+
+.atm-cue-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.atm-fow-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  opacity: 0.9;
+}

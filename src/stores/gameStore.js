@@ -18,9 +18,39 @@ import {
   stripSpriteUrls
 } from '../utils/spriteVariants'
 import { cameraPoseRef } from '../utils/cameraPoseRef'
+import { createId } from '../utils/uuid'
 
-/** Listeners de socket → store (câmera da TV, etc.) */
+/** Parser simples: NdM+K / NdM-K / N */
+function rollDiceExpression(expr) {
+  const cleaned = String(expr || '1d20').replace(/\s+/g, '').toLowerCase()
+  const m = cleaned.match(/^(\d*)d(\d+)([+-]\d+)?$/) || cleaned.match(/^(\d+)$/)
+  if (!m) {
+    const n = Number(cleaned)
+    return { total: Number.isFinite(n) ? n : 0, detail: cleaned, rolls: [] }
+  }
+  if (m.length === 2 || (m[0] && !cleaned.includes('d'))) {
+    const total = Number(m[1] || m[0])
+    return { total, detail: String(total), rolls: [total] }
+  }
+  const count = Math.min(40, Math.max(1, Number(m[1] || 1)))
+  const sides = Math.max(2, Number(m[2] || 20))
+  const mod = Number(m[3] || 0)
+  const rolls = []
+  let sum = 0
+  for (let i = 0; i < count; i++) {
+    const r = 1 + Math.floor(Math.random() * sides)
+    rolls.push(r)
+    sum += r
+  }
+  const total = sum + mod
+  const detail = `${rolls.join('+')}${mod ? (mod > 0 ? `+${mod}` : String(mod)) : ''}`
+  return { total, detail, rolls }
+}
+
+/** Listeners de socket → store (mapa, players, TV, chat, combate) */
 let multiplayerUnbind = null
+/** Evita eco: mudanças vindas da rede não re-emitem */
+let applyingRemote = false
 
 function clearMultiplayerBindings() {
   if (typeof multiplayerUnbind === 'function') {
@@ -29,7 +59,23 @@ function clearMultiplayerBindings() {
   }
 }
 
-function bindMultiplayerDirector(set) {
+function withRemote(fn) {
+  applyingRemote = true
+  try {
+    fn()
+  } finally {
+    applyingRemote = false
+  }
+}
+
+function broadcastMapIfMaster(get) {
+  if (applyingRemote) return
+  const { currentPlayer, currentRoom, connection } = get()
+  if (!connection?.isConnected || !currentPlayer?.isMaster || !currentRoom?.map) return
+  multiplayerService.sendMapUpdate(currentRoom.map)
+}
+
+function bindMultiplayerSync(set, get) {
   clearMultiplayerBindings()
   if (typeof window === 'undefined') return
 
@@ -61,8 +107,226 @@ function bindMultiplayerDirector(set) {
     }
   }
 
-  window.addEventListener('player:action', onAction)
-  multiplayerUnbind = () => window.removeEventListener('player:action', onAction)
+  const onPlayersUpdate = (event) => {
+    const list = event?.detail
+    if (!Array.isArray(list)) return
+    withRemote(() => {
+      const map = {}
+      for (const p of list) {
+        if (p?.id) map[p.id] = p
+      }
+      const me = get().currentPlayer
+      set((state) => ({
+        players: map,
+        currentPlayer: me && map[me.id] ? { ...me, ...map[me.id] } : state.currentPlayer
+      }))
+    })
+  }
+
+  const onMapUpdated = (event) => {
+    const map = event?.detail
+    if (!map) return
+    withRemote(() => {
+      set((state) => {
+        const room = state.currentRoom
+        if (!room) return {}
+        return {
+          objects: map.entities || state.objects,
+          currentRoom: {
+            ...room,
+            map: { ...room.map, ...map }
+          }
+        }
+      })
+    })
+  }
+
+  const onObjectAdded = (event) => {
+    const object = event?.detail
+    if (!object?.id) return
+    withRemote(() => {
+      set((state) => {
+        if ((state.objects || []).some((o) => o.id === object.id)) return {}
+        const entities = [...(state.objects || []), object]
+        const room = state.currentRoom
+        return {
+          objects: entities,
+          currentRoom: room
+            ? {
+                ...room,
+                map: {
+                  ...room.map,
+                  entities: [...(room.map?.entities || []).filter((e) => e.id !== object.id), object]
+                }
+              }
+            : room
+        }
+      })
+    })
+  }
+
+  const onObjectRemoved = (event) => {
+    const objectId = event?.detail
+    if (!objectId) return
+    withRemote(() => {
+      set((state) => {
+        const room = state.currentRoom
+        return {
+          objects: (state.objects || []).filter((o) => o.id !== objectId),
+          currentRoom: room
+            ? {
+                ...room,
+                map: {
+                  ...room.map,
+                  entities: (room.map?.entities || []).filter((e) => e.id !== objectId)
+                }
+              }
+            : room
+        }
+      })
+    })
+  }
+
+  const onObjectMoved = (event) => {
+    const { objectId, position, updates } = event?.detail || {}
+    if (!objectId) return
+    withRemote(() => {
+      const patch = { ...(updates || {}), ...(position ? { position } : {}) }
+      set((state) => {
+        const room = state.currentRoom
+        return {
+          objects: (state.objects || []).map((o) =>
+            o.id === objectId ? { ...o, ...patch } : o
+          ),
+          currentRoom: room
+            ? {
+                ...room,
+                map: {
+                  ...room.map,
+                  entities: (room.map?.entities || []).map((e) =>
+                    e.id === objectId ? { ...e, ...patch } : e
+                  )
+                }
+              }
+            : room
+        }
+      })
+    })
+  }
+
+  const onPlayerMoved = (event) => {
+    const { playerId, position } = event?.detail || {}
+    if (!playerId || !position) return
+    withRemote(() => {
+      set((state) => {
+        const existing = state.players[playerId]
+        if (!existing) return {}
+        return {
+          players: {
+            ...state.players,
+            [playerId]: { ...existing, position }
+          }
+        }
+      })
+    })
+  }
+
+  const onRoomState = (event) => {
+    const detail = event?.detail
+    if (!detail?.room) return
+    withRemote(() => {
+      const room = detail.room
+      const playersArr = Array.isArray(detail.players) ? detail.players : []
+      const players = {}
+      for (const p of playersArr) {
+        if (p?.id) players[p.id] = p
+      }
+      set((state) => ({
+        currentRoom: {
+          ...(state.currentRoom || {}),
+          ...room,
+          players
+        },
+        objects: room.map?.entities || state.objects,
+        players: { ...state.players, ...players },
+        chatLog: detail.chatLog || state.chatLog || [],
+        combatSync: room.combat || state.combatSync || null
+      }))
+    })
+  }
+
+  const onChatMessage = (event) => {
+    const msg = event?.detail
+    if (!msg) return
+    set((state) => ({
+      chatLog: [...(state.chatLog || []), msg].slice(-200)
+    }))
+  }
+
+  const onCombatUpdated = (event) => {
+    set({ combatSync: event?.detail || null })
+  }
+
+  const onAtmosphereCue = (event) => {
+    const data = event?.detail
+    if (!data?.atmosphere) return
+    withRemote(() => {
+      set((state) => {
+        const room = state.currentRoom
+        if (!room?.map) return {}
+        return {
+          currentRoom: {
+            ...room,
+            map: {
+              ...room.map,
+              atmosphere: { ...(room.map.atmosphere || {}), ...data.atmosphere }
+            }
+          }
+        }
+      })
+    })
+  }
+
+  const onSettingsUpdated = (event) => {
+    const settings = event?.detail
+    if (!settings) return
+    withRemote(() => {
+      set((state) => {
+        if (!state.currentRoom) return {}
+        return {
+          currentRoom: {
+            ...state.currentRoom,
+            settings: { ...state.currentRoom.settings, ...settings }
+          }
+        }
+      })
+    })
+  }
+
+  const listeners = [
+    ['player:action', onAction],
+    ['players:update', onPlayersUpdate],
+    ['map:updated', onMapUpdated],
+    ['object:added', onObjectAdded],
+    ['object:removed', onObjectRemoved],
+    ['object:moved', onObjectMoved],
+    ['player:moved', onPlayerMoved],
+    ['room:state', onRoomState],
+    ['chat:message', onChatMessage],
+    ['combat:updated', onCombatUpdated],
+    ['atmosphere:cue', onAtmosphereCue],
+    ['settings:updated', onSettingsUpdated]
+  ]
+
+  for (const [name, fn] of listeners) {
+    window.addEventListener(name, fn)
+  }
+
+  multiplayerUnbind = () => {
+    for (const [name, fn] of listeners) {
+      window.removeEventListener(name, fn)
+    }
+  }
 }
 
 const DEFAULT_ENVIRONMENT = {
@@ -197,6 +461,11 @@ export const useGameStore = create(
         mapData: null,
         objects: [],
 
+        /** Chat da sala (local + sync) */
+        chatLog: [],
+        /** Snapshot de combate sincronizado (mestre → sala) */
+        combatSync: null,
+
         /** Pastas da biblioteca de tokens (vazio — o mestre cria as que quiser) */
         tokenFolders: [],
 
@@ -301,7 +570,7 @@ export const useGameStore = create(
           })
 
           if (connected) {
-            bindMultiplayerDirector(set)
+            bindMultiplayerSync(set, get)
           }
 
           return true
@@ -368,10 +637,26 @@ export const useGameStore = create(
           set({ 
             currentRoom: room,
             players: finalPlayers,
-            objects: entities
+            objects: entities,
+            chatLog: []
           })
           
-          multiplayerService.joinRoom(room.id)
+          const { connection } = get()
+          if (connection?.isConnected) {
+            multiplayerService.joinRoom({
+              roomId: room.id,
+              inviteCode: room.inviteCode,
+              create: true,
+              roomName: room.name,
+              map: room.map,
+              settings: room.settings,
+              player: {
+                ...currentPlayer,
+                isMaster: true,
+                viewRole: get().ui?.viewRole || 'master'
+              }
+            })
+          }
           return room
         },
 
@@ -380,12 +665,44 @@ export const useGameStore = create(
          */
         joinRoom: (roomIdOrCode) => {
           const code = String(roomIdOrCode || '').toUpperCase()
+          const { currentPlayer, players, connection } = get()
+
+          // Online: deixa o servidor resolver pelo código
+          if (connection?.isConnected && code) {
+            const localPlayer = {
+              ...currentPlayer,
+              isMaster: false,
+              viewRole: get().ui?.viewRole || 'player'
+            }
+            set({
+              currentPlayer: localPlayer
+            })
+            multiplayerService.joinRoom({
+              inviteCode: code,
+              create: false,
+              player: localPlayer
+            })
+            // Sala placeholder até room:state chegar
+            const placeholder = {
+              id: `pending_${code}`,
+              inviteCode: code,
+              name: 'Entrando…',
+              map: { size: { width: 50, height: 50 }, entities: [], doors: [] },
+              players: {},
+              settings: { allowChat: true, allowRoll: true, fogOfWar: false }
+            }
+            set({
+              currentRoom: placeholder,
+              players: { ...(players || {}), [localPlayer.id]: localPlayer },
+              objects: []
+            })
+            return placeholder
+          }
+
           const room = roomService.rooms.get(roomIdOrCode)
             || roomService.findRoomByCode(code)
             || roomService.loadRoomState(roomIdOrCode)
           if (room) {
-            const { currentPlayer, players } = get()
-            
             // Add current player to the room
             if (currentPlayer?.id && !room.players[currentPlayer.id]) {
               roomService.addPlayerToRoom(room.id, {
@@ -2089,6 +2406,9 @@ export const useGameStore = create(
                 : room
             }
           })
+          if (!applyingRemote && get().connection?.isConnected) {
+            multiplayerService.addObject(created)
+          }
           return created
         },
 
@@ -2132,6 +2452,9 @@ export const useGameStore = create(
                 : room
             }
           })
+          if (!applyingRemote && get().connection?.isConnected) {
+            multiplayerService.removeObject(objectId)
+          }
         },
 
         /**
@@ -2160,7 +2483,190 @@ export const useGameStore = create(
                 : room
             }
           })
+          if (!applyingRemote && get().connection?.isConnected) {
+            multiplayerService.moveObject(objectId, updates?.position || null, updates)
+          }
         },
+
+        /**
+         * Envia mensagem / comando de chat
+         */
+        sendChatMessage: (rawText) => {
+          const text = String(rawText || '').trim()
+          if (!text) return null
+          const { currentPlayer, connection, currentRoom } = get()
+          const name = currentPlayer?.name || 'Jogador'
+          let kind = 'say'
+          let body = text
+          let roll = null
+
+          if (text.startsWith('/roll ')) {
+            kind = 'roll'
+            const expr = text.slice(6).trim() || '1d20'
+            roll = rollDiceExpression(expr)
+            body = `${expr} → ${roll.total}${roll.detail ? ` (${roll.detail})` : ''}`
+          } else if (text.startsWith('/me ')) {
+            kind = 'me'
+            body = text.slice(4).trim()
+          } else if (text.startsWith('/ooc ')) {
+            kind = 'ooc'
+            body = text.slice(5).trim()
+          } else if (text.startsWith('/nick ')) {
+            const nick = text.slice(6).trim()
+            if (nick) {
+              set((state) => ({
+                currentPlayer: state.currentPlayer
+                  ? { ...state.currentPlayer, name: nick }
+                  : state.currentPlayer
+              }))
+              body = `agora se chama ${nick}`
+              kind = 'system'
+            }
+          }
+
+          const entry = {
+            id: `local_${Date.now()}`,
+            action: 'chat',
+            data: { message: body, kind, roll, name },
+            playerId: currentPlayer?.id,
+            at: Date.now()
+          }
+
+          if (connection?.isConnected) {
+            multiplayerService.sendChat(body, { kind, roll, name })
+          } else {
+            set((state) => ({
+              chatLog: [...(state.chatLog || []), entry].slice(-200)
+            }))
+          }
+
+          if (kind === 'roll' && !currentRoom?.settings?.allowRoll) {
+            return entry
+          }
+          return entry
+        },
+
+        syncCombatToRoom: (combat) => {
+          set({ combatSync: combat })
+          if (get().connection?.isConnected) {
+            multiplayerService.sendCombatSync(combat)
+          }
+        },
+
+        playAtmosphereCue: (atmosphere, label = '') => {
+          const room = get().currentRoom
+          if (room?.map) {
+            set((state) => ({
+              currentRoom: {
+                ...state.currentRoom,
+                map: {
+                  ...state.currentRoom.map,
+                  atmosphere: {
+                    ...(state.currentRoom.map.atmosphere || {}),
+                    ...atmosphere,
+                    presetTick: Date.now()
+                  }
+                }
+              }
+            }))
+          }
+          if (get().connection?.isConnected) {
+            multiplayerService.sendAtmosphereCue(
+              { ...atmosphere, presetTick: Date.now() },
+              label
+            )
+          }
+        },
+
+        setFogOfWar: (enabled) => {
+          set((state) => {
+            if (!state.currentRoom) return {}
+            return {
+              currentRoom: {
+                ...state.currentRoom,
+                settings: {
+                  ...state.currentRoom.settings,
+                  fogOfWar: Boolean(enabled)
+                }
+              }
+            }
+          })
+          if (get().connection?.isConnected) {
+            multiplayerService.sendAction('settings', { fogOfWar: Boolean(enabled) })
+          }
+        },
+
+        /**
+         * Empilha ação de undo do editor.
+         * @param {{ type: string, objectId?: string, before?: object }} entry
+         */
+        pushUndo: (entry) => {
+          if (!entry) return
+          set((state) => ({
+            ui: {
+              ...state.ui,
+              undoStack: [...(state.ui.undoStack || []).slice(-49), entry]
+            }
+          }))
+        },
+
+        pushUndoSnapshot: () => get().pushUndo({ type: 'snapshot', before: null }),
+
+        /**
+         * Desfaz última ação do editor (Ctrl+Z).
+         */
+        undo: () => {
+          const stack = get().ui?.undoStack || []
+          if (!stack.length) return false
+          const entry = stack[stack.length - 1]
+          set((state) => ({
+            ui: { ...state.ui, undoStack: stack.slice(0, -1) }
+          }))
+
+          if (entry.type === 'object-add' && entry.objectId) {
+            get().removeObject(entry.objectId)
+            return true
+          }
+
+          if (entry.type === 'object-transform' && entry.objectId && entry.before) {
+            if (entry.objectId === 'environment') {
+              get().setRoomEnvironment?.(entry.before)
+              return true
+            }
+            get().updateObject(entry.objectId, entry.before)
+            return true
+          }
+
+          if (entry.type === 'object-remove' && entry.object) {
+            get().addObject(entry.object)
+            return true
+          }
+
+          if (entry.type === 'snapshot' && entry.snapshot) {
+            withRemote(() => {
+              set((state) => ({
+                objects: entry.snapshot.objects || [],
+                currentRoom: state.currentRoom
+                  ? {
+                      ...state.currentRoom,
+                      map: {
+                        ...state.currentRoom.map,
+                        entities: entry.snapshot.entities || [],
+                        atmosphere:
+                          entry.snapshot.atmosphere || state.currentRoom.map.atmosphere
+                      }
+                    }
+                  : state.currentRoom
+              }))
+            })
+            broadcastMapIfMaster(get)
+            return true
+          }
+
+          return false
+        },
+
+        undoLastEdit: () => get().undo(),
 
         /**
          * Lista cenas salvas no navegador

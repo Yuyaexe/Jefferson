@@ -162,6 +162,28 @@ export function ScenesPanel() {
         >
           Salvar cena
         </button>
+        <label className="sidebar-btn sidebar-btn--ghost" style={{ cursor: 'pointer', marginTop: 8 }}>
+          Importar JSON
+          <input
+            type="file"
+            accept="application/json,.json"
+            hidden
+            onChange={async (e) => {
+              const file = e.target.files?.[0]
+              e.target.value = ''
+              if (!file) return
+              clearFeedback()
+              try {
+                const text = await file.text()
+                const saved = sceneSaveService.importSceneJson(text)
+                setMessage(`Importada: ${saved.name}`)
+                refresh()
+              } catch (err) {
+                setError(err?.message || 'Falha ao importar')
+              }
+            }}
+          />
+        </label>
       </div>
 
       {message && (
@@ -212,6 +234,20 @@ export function ScenesPanel() {
                     onClick={() => handleLoad(scene.id)}
                   >
                     Carregar
+                  </button>
+                  <button
+                    type="button"
+                    className="sidebar-btn sidebar-btn--ghost scenes-item-action"
+                    onClick={() => {
+                      try {
+                        sceneSaveService.downloadScene(scene.id)
+                        setMessage(`Exportado: ${scene.name}`)
+                      } catch (err) {
+                        setError(err?.message || 'Falha ao exportar')
+                      }
+                    }}
+                  >
+                    Exportar
                   </button>
                   <button
                     type="button"

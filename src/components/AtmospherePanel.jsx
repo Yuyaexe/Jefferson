@@ -233,6 +233,9 @@ export function AtmospherePanel() {
   const setRoomAtmosphere = useGameStore((state) => state.setRoomAtmosphere)
   const selectLight = useGameStore((state) => state.selectLight)
   const selectedLightId = useGameStore((state) => state.ui?.selectedLightId)
+  const playAtmosphereCue = useGameStore((state) => state.playAtmosphereCue)
+  const setFogOfWar = useGameStore((state) => state.setFogOfWar)
+  const fogOfWar = useGameStore((state) => state.currentRoom?.settings?.fogOfWar)
   const atmosphere = {
     ...DEFAULT_ATMOSPHERE,
     ...(raw || {}),
@@ -250,6 +253,22 @@ export function AtmospherePanel() {
       skyPreset: preset.id,
       presetTick: Date.now()
     })
+  }
+
+  const broadcastCue = () => {
+    playAtmosphereCue?.(
+      {
+        dayState: atmosphere.dayState,
+        weather: atmosphere.weather,
+        ambientIntensity: atmosphere.ambientIntensity,
+        sunIntensity: atmosphere.sunIntensity,
+        fogEnabled: atmosphere.fogEnabled,
+        fogDensity: atmosphere.fogDensity,
+        fogColor: atmosphere.fogColor,
+        skyColor: atmosphere.skyColor
+      },
+      'cue'
+    )
   }
 
   const updateLight = (id, patch) => {
@@ -325,6 +344,20 @@ export function AtmospherePanel() {
             {item.label}
           </button>
         ))}
+      </div>
+
+      <div className="atm-cue-bar">
+        <button type="button" className="sidebar-btn sidebar-btn--ghost" onClick={broadcastCue}>
+          Enviar cue à sala
+        </button>
+        <label className="atm-fow-toggle">
+          <input
+            type="checkbox"
+            checked={Boolean(fogOfWar)}
+            onChange={(e) => setFogOfWar?.(e.target.checked)}
+          />
+          Fog of war
+        </label>
       </div>
 
       {tab === 'clima' && (

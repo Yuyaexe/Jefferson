@@ -4,14 +4,20 @@ import {
   advanceTurn,
   combatantFromSheet,
   combatantNpc,
+  CONDITION_PRESETS,
   loadCombat,
   pushCombatantVitalsToLibrary,
+  rollAttackFromSheet,
   rollInitiativeForCombatant,
   saveCombat,
   sortByInitiative,
-  syncCombatantsFromLibrary
+  spendPe,
+  syncCombatantsFromLibrary,
+  toggleCondition
 } from '../data/ordemParanormalCombat'
 import { listSheetSummaries, loadLibrary, sheetLabel } from '../data/ordemParanormalSheet'
+import { loadThreats, upsertThreat } from '../data/threatsLibrary'
+import { useGameStore } from '../stores/gameStore'
 
 function clamp(n, max) {
   const v = Number(n)
@@ -67,14 +73,28 @@ export function CombatTracker({ open, onClose, onOpenSheet }) {
   const [selected, setSelected] = useState(() => new Set())
   const [npcName, setNpcName] = useState('Ameaça')
   const [npcHp, setNpcHp] = useState(20)
+  const [npcSan, setNpcSan] = useState(0)
+  const [npcPe, setNpcPe] = useState(0)
   const [flash, setFlash] = useState('')
+  const syncCombatToRoom = useGameStore((s) => s.syncCombatToRoom)
+  const combatSync = useGameStore((s) => s.combatSync)
+  const isMaster = useGameStore((s) => s.currentPlayer?.isMaster)
 
   const summaries = useMemo(() => listSheetSummaries(library), [library])
 
-  const persist = useCallback((next) => {
-    setCombat(next)
-    saveCombat(next)
-  }, [])
+  const persist = useCallback(
+    (next) => {
+      setCombat(next)
+      saveCombat(next)
+      if (isMaster) syncCombatToRoom?.(next)
+    },
+    [isMaster, syncCombatToRoom]
+  )
+
+  useEffect(() => {
+    if (!open || isMaster || !combatSync) return
+    setCombat(combatSync)
+  }, [open, isMaster, combatSync])
 
   useEffect(() => {
     if (!open) return undefined
@@ -152,10 +172,63 @@ export function CombatTracker({ open, onClose, onOpenSheet }) {
   }
 
   const addNpc = () => {
-    const npc = combatantNpc({ name: npcName, vidaMax: Number(npcHp) || 1 })
+    const npc = combatantNpc({
+      name: npcName,
+      vidaMax: Number(npcHp) || 1,
+      sanMax: Number(npcSan) || 0,
+      peMax: Number(npcPe) || 0
+    })
+    upsertThreat({
+      name: npc.name,
+      vidaMax: npc.vida.max,
+      sanMax: npc.sanidade.max,
+      peMax: npc.esforco.max
+    })
     persist(
       addLog({ ...combat, active: true, combatants: [...ordered, npc] }, `NPC: ${npc.name}`)
     )
+  }
+
+  const addThreatFromLibrary = (threat) => {
+    const npc = combatantNpc({
+      name: threat.name,
+      vidaMax: threat.vidaMax,
+      sanMax: threat.sanMax,
+      peMax: threat.peMax
+    })
+    persist(
+      addLog({ ...combat, active: true, combatants: [...ordered, npc] }, `Ameaça: ${npc.name}`)
+    )
+  }
+
+  const attackCurrent = () => {
+    if (!current) return
+    const lib = loadLibrary()
+    const result = rollAttackFromSheet(current, lib)
+    persist(
+      addLog(
+        combat,
+        `${current.name} ataca com ${result.attackName}: acerto ${result.hit} (${result.hitDetail}) · dano ${result.damage} [${result.damageDetail}]`
+      )
+    )
+    setFlash(`Ataque: ${result.hit} / dano ${result.damage}`)
+  }
+
+  const spendPeCurrent = (amount = 1) => {
+    if (!current) return
+    const nextC = spendPe(current, amount)
+    if (!nextC) {
+      setFlash('PE insuficiente')
+      return
+    }
+    updateCombatant(current.id, nextC, { syncLibrary: true })
+    persist(addLog(combat, `${current.name} gastou ${amount} PE`))
+  }
+
+  const toggleCond = (id, label) => {
+    const c = ordered.find((x) => x.id === id)
+    if (!c) return
+    updateCombatant(id, toggleCondition(c, label), { syncLibrary: false })
   }
 
   const removeCombatant = (id) => {
@@ -297,15 +370,52 @@ export function CombatTracker({ open, onClose, onOpenSheet }) {
                 PV
                 <input
                   type="number"
-                  min={1}
                   value={npcHp}
-                  onChange={(e) => setNpcHp(Number(e.target.value) || 1)}
+                  min={1}
+                  onChange={(e) => setNpcHp(e.target.value)}
+                />
+              </label>
+              <label>
+                SAN
+                <input
+                  type="number"
+                  value={npcSan}
+                  min={0}
+                  onChange={(e) => setNpcSan(e.target.value)}
+                />
+              </label>
+              <label>
+                PE
+                <input
+                  type="number"
+                  value={npcPe}
+                  min={0}
+                  onChange={(e) => setNpcPe(e.target.value)}
                 />
               </label>
               <button type="button" className="cs-ghost-btn" onClick={addNpc}>
                 + NPC
               </button>
             </div>
+            {loadThreats().length > 0 && (
+              <div className="ct-threats">
+                <h3 className="ct-npc-title">Ameaças salvas</h3>
+                <ul className="ct-sheet-list">
+                  {loadThreats().map((t) => (
+                    <li key={t.id}>
+                      <button
+                        type="button"
+                        className="cs-picker-item"
+                        onClick={() => addThreatFromLibrary(t)}
+                      >
+                        <span className="ct-sheet-name">{t.name}</span>
+                        <span className="ct-sheet-meta">PV {t.vidaMax}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </aside>
 
           <section className="ct-main">
@@ -333,6 +443,23 @@ export function CombatTracker({ open, onClose, onOpenSheet }) {
                 disabled={ordered.length === 0}
               >
                 Próximo turno →
+              </button>
+              <button
+                type="button"
+                className="cs-ghost-btn"
+                onClick={attackCurrent}
+                disabled={!current}
+                title="Rola ataque + dano do turno atual"
+              >
+                Ataque
+              </button>
+              <button
+                type="button"
+                className="cs-ghost-btn"
+                onClick={() => spendPeCurrent(1)}
+                disabled={!current}
+              >
+                −1 PE
               </button>
               <button
                 type="button"
@@ -432,6 +559,22 @@ export function CombatTracker({ open, onClose, onOpenSheet }) {
                         />
                       )}
 
+                      <div className="ct-cond-chips">
+                        {CONDITION_PRESETS.map((label) => {
+                          const on = (c.conditionList || []).includes(label) ||
+                            String(c.conditions || '').includes(label)
+                          return (
+                            <button
+                              key={label}
+                              type="button"
+                              className={`ct-cond-chip${on ? ' is-on' : ''}`}
+                              onClick={() => toggleCond(c.id, label)}
+                            >
+                              {label}
+                            </button>
+                          )
+                        })}
+                      </div>
                       <input
                         className="ct-conditions"
                         type="text"
@@ -440,7 +583,13 @@ export function CombatTracker({ open, onClose, onOpenSheet }) {
                         onChange={(e) =>
                           updateCombatant(
                             c.id,
-                            { conditions: e.target.value },
+                            {
+                              conditions: e.target.value,
+                              conditionList: e.target.value
+                                .split(',')
+                                .map((s) => s.trim())
+                                .filter(Boolean)
+                            },
                             { syncLibrary: false }
                           )
                         }

@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react'
 import { OBJECT_TYPES } from '../config/game'
 import { getSmokePreset, SMOKE_PRESETS } from '../config/smokePresets'
+import { listSheetSummaries, loadLibrary } from '../data/ordemParanormalSheet'
 import { useGameStore } from '../stores/gameStore'
 
 function num(value, fallback = 0) {
@@ -162,6 +163,28 @@ export function TransformInspector() {
               Soltar
             </button>
           </div>
+
+          {isToken && (
+            <label className="transform-inspector-field" style={{ display: 'block', marginBottom: 8 }}>
+              <span>Ficha vinculada</span>
+              <select
+                value={selectedObj?.properties?.sheetId || ''}
+                onChange={(e) => {
+                  const sheetId = e.target.value || null
+                  updateObject(selectedObj.id, {
+                    properties: { ...selectedObj.properties, sheetId }
+                  })
+                }}
+              >
+                <option value="">— nenhuma —</option>
+                {listSheetSummaries(loadLibrary()).map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
 
           <div className="transform-inspector-row">
             <Field

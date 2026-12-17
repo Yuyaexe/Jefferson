@@ -83,11 +83,17 @@ export function combatantFromSheet(sheet) {
     initiativeDetail: '',
     ...v,
     notes: '',
-    conditions: ''
+    conditions: '',
+    conditionList: []
   }
 }
 
-export function combatantNpc({ name = 'Inimigo', vidaMax = 20, sanMax = 0, peMax = 0 } = {}) {
+export function combatantNpc({
+  name = 'Inimigo',
+  vidaMax = 20,
+  sanMax = 0,
+  peMax = 0
+} = {}) {
   return {
     id: uid('npc'),
     kind: 'npc',
@@ -101,7 +107,109 @@ export function combatantNpc({ name = 'Inimigo', vidaMax = 20, sanMax = 0, peMax
     sanidade: { current: sanMax, max: sanMax },
     esforco: { current: peMax, max: peMax },
     notes: '',
-    conditions: ''
+    conditions: '',
+    conditionList: []
+  }
+}
+
+export const CONDITION_PRESETS = [
+  'Sangrando',
+  'Atordoado',
+  'Caído',
+  'Agarrado',
+  'Cego',
+  'Surdo',
+  'Amedrontado',
+  'Inconsciente'
+]
+
+export function toggleCondition(combatant, label) {
+  const list = Array.isArray(combatant.conditionList)
+    ? [...combatant.conditionList]
+    : String(combatant.conditions || '')
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+  const idx = list.indexOf(label)
+  if (idx >= 0) list.splice(idx, 1)
+  else list.push(label)
+  return {
+    ...combatant,
+    conditionList: list,
+    conditions: list.join(', ')
+  }
+}
+
+/** Gasta PE; retorna combatente atualizado ou null se insuficiente. */
+export function spendPe(combatant, amount = 1) {
+  const cost = Math.max(0, Number(amount) || 0)
+  const cur = Number(combatant?.esforco?.current) || 0
+  if (cur < cost) return null
+  return {
+    ...combatant,
+    esforco: {
+      ...combatant.esforco,
+      current: cur - cost
+    }
+  }
+}
+
+/** No início do turno: recupera PE por turno (NEX/classe simplificado). */
+export function refreshPeOnTurn(combatant, peTurno = 1) {
+  const gain = Math.max(0, Number(peTurno) || 0)
+  const max = Number(combatant?.esforco?.max) || 0
+  const cur = Number(combatant?.esforco?.current) || 0
+  return {
+    ...combatant,
+    esforco: {
+      ...combatant.esforco,
+      current: Math.min(max, cur + gain)
+    }
+  }
+}
+
+function parseDamageExpr(expr) {
+  const cleaned = String(expr || '1d4').replace(/\s+/g, '').toLowerCase()
+  const m = cleaned.match(/^(\d*)d(\d+)([+-]\d+)?$/)
+  if (!m) return { total: Number(cleaned) || 0, detail: cleaned }
+  const count = Math.min(20, Math.max(1, Number(m[1] || 1)))
+  const sides = Math.max(2, Number(m[2] || 4))
+  const mod = Number(m[3] || 0)
+  const rolls = []
+  let sum = 0
+  for (let i = 0; i < count; i++) {
+    const r = 1 + Math.floor(Math.random() * sides)
+    rolls.push(r)
+    sum += r
+  }
+  return { total: sum + mod, detail: `${rolls.join('+')}${mod ? (mod > 0 ? `+${mod}` : mod) : ''}` }
+}
+
+/** Rola ataque da ficha (1ª arma) + dano. */
+export function rollAttackFromSheet(combatant, library) {
+  if (combatant.kind !== 'sheet' || !combatant.sheetId) {
+    const hit = 1 + Math.floor(Math.random() * 20)
+    const dmg = parseDamageExpr('1d8')
+    return {
+      hit,
+      hitDetail: `1d20 → ${hit}`,
+      damage: dmg.total,
+      damageDetail: dmg.detail,
+      attackName: 'Ataque'
+    }
+  }
+  const lib = library || loadLibrary()
+  const sheet = lib.sheets[combatant.sheetId]
+  const attack = sheet?.attacks?.[0]
+  const skillId = attack?.pericia || 'luta'
+  const hitRoll = sheet ? rollSkillCheck(sheet, skillId) : { ok: false, total: 0, detail: '' }
+  const dmg = parseDamageExpr(attack?.dano || '1d8')
+  return {
+    hit: hitRoll.ok ? hitRoll.total : 0,
+    hitDetail: hitRoll.detail || '',
+    damage: dmg.total,
+    damageDetail: dmg.detail,
+    attackName: attack?.nome || 'Ataque'
   }
 }
 
@@ -184,7 +292,7 @@ export function addLog(combat, text) {
   }
 }
 
-export function advanceTurn(combat) {
+export function advanceTurn(combat, { peTurnoById = {} } = {}) {
   const n = combat.combatants?.length || 0
   if (n === 0) return combat
   let turnIndex = (Number(combat.turnIndex) || 0) + 1
@@ -193,9 +301,18 @@ export function advanceTurn(combat) {
     turnIndex = 0
     round += 1
   }
-  const current = combat.combatants[turnIndex]
+  let combatants = [...(combat.combatants || [])]
+  const current = combatants[turnIndex]
+  if (current) {
+    const peGain =
+      peTurnoById[current.id] ??
+      (current.kind === 'sheet' ? Math.max(1, Math.ceil((Number(current.nex) || 0) / 20) || 1) : 0)
+    if (peGain > 0) {
+      combatants[turnIndex] = refreshPeOnTurn(current, peGain)
+    }
+  }
   return addLog(
-    { ...combat, turnIndex, round },
+    { ...combat, combatants, turnIndex, round },
     `Rodada ${round} — turno de ${current?.name || '?'}`
   )
 }
