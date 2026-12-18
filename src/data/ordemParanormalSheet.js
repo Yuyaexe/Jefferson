@@ -98,6 +98,33 @@ export function createAbility(partial = {}) {
   }
 }
 
+export function createRitualCard(partial = {}) {
+  return {
+    id: `rit_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+    catalogId: null,
+    nome: 'Novo ritual',
+    elemento: '',
+    circulo: 1,
+    pe: 1,
+    descricao: '',
+    ...partial
+  }
+}
+
+export function createInventoryItem(partial = {}) {
+  return {
+    id: `item_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+    catalogId: null,
+    nome: 'Novo item',
+    categoria: 'geral',
+    summary: '',
+    descricao: '',
+    espacos: 1,
+    quantidade: 1,
+    ...partial
+  }
+}
+
 export function createDefaultSheet() {
   return {
     version: 3,
@@ -135,9 +162,11 @@ export function createDefaultSheet() {
     attacks: [],
     abilityCards: [],
     habilidades: '',
+    ritualCards: [],
     rituais: '',
     /** Bônus extra na DT de rituais (além de 10 + PRE + Ocultismo). */
     rituaisDtOutros: 0,
+    inventoryItems: [],
     inventario: '',
     descricao: '',
     /** Se true, não sobrescreve vitais ao mudar classe/NEX/atributos. */
@@ -617,7 +646,13 @@ function mergeSheet(base, patch) {
     attacks: Array.isArray(patch.attacks) ? patch.attacks : base.attacks,
     abilityCards: Array.isArray(patch.abilityCards)
       ? patch.abilityCards
-      : base.abilityCards || []
+      : base.abilityCards || [],
+    ritualCards: Array.isArray(patch.ritualCards)
+      ? patch.ritualCards
+      : base.ritualCards || [],
+    inventoryItems: Array.isArray(patch.inventoryItems)
+      ? patch.inventoryItems
+      : base.inventoryItems || []
   }
   for (const skill of SKILLS) {
     const merged = {

@@ -11,6 +11,8 @@ import {
   computeRitualDt,
   createAbility,
   createAttack,
+  createInventoryItem,
+  createRitualCard,
   createBlankLibrarySheet,
   createDefaultSheet,
   createExampleSheet,
@@ -23,7 +25,6 @@ import {
   loadLibrary,
   loadSheet,
   removeSheetFromLibrary,
-  RITUAL_CATALOG,
   rollAttributeCheck,
   rollDiceExpression,
   rollMany,
@@ -48,14 +49,19 @@ import {
   skillTrainingBudget
 } from '../data/ordemParanormalRules'
 import { SheetRulesPanel } from './SheetRulesPanel'
+import AbilityPicker from './AbilityPicker'
+import RitualPicker from './RitualPicker'
+import ItemPicker from './ItemPicker'
+import { getSkillHelp } from '../data/ordemParanormalSkillHelp'
+import { ritualPeCost } from '../data/ordemParanormalRituals'
 
 /** Centros dos círculos no artefato C.R.I.S. (public/cris/attributes.png). */
 const ATTR_POS = {
-  agi: { x: 50, y: 17.5 },
-  int: { x: 83.5, y: 41.5 },
-  vig: { x: 70.5, y: 79.5 },
-  pre: { x: 29.5, y: 79.5 },
-  for: { x: 16.5, y: 41.5 }
+  agi: { x: 50, y: 18.2 },
+  int: { x: 81.2, y: 40.8 },
+  vig: { x: 69.2, y: 77.8 },
+  pre: { x: 30.8, y: 77.8 },
+  for: { x: 18.8, y: 40.8 }
 }
 
 function DiceIcon({ className = '' }) {
@@ -160,8 +166,16 @@ export function CharacterSheet({ open, onClose, focusSheetId = null, onOpenBook 
   const [quickAttr, setQuickAttr] = useState('agi')
   const [quickDamage, setQuickDamage] = useState('1d10')
   const [showPicker, setShowPicker] = useState(false)
+  const [skillHelpId, setSkillHelpId] = useState(null)
+  const [abilityPickerOpen, setAbilityPickerOpen] = useState(false)
+  const [ritualPickerOpen, setRitualPickerOpen] = useState(false)
+  const [itemPickerOpen, setItemPickerOpen] = useState(false)
 
   const summaries = useMemo(() => listSheetSummaries(library), [library])
+  const skillHelp = useMemo(
+    () => (skillHelpId ? getSkillHelp(skillHelpId) : null),
+    [skillHelpId]
+  )
 
   useEffect(() => {
     if (!open) return undefined
@@ -174,12 +188,28 @@ export function CharacterSheet({ open, onClose, focusSheetId = null, onOpenBook 
       if (e.code === 'Escape') {
         e.preventDefault()
         e.stopPropagation()
+        if (abilityPickerOpen) {
+          setAbilityPickerOpen(false)
+          return
+        }
+        if (ritualPickerOpen) {
+          setRitualPickerOpen(false)
+          return
+        }
+        if (itemPickerOpen) {
+          setItemPickerOpen(false)
+          return
+        }
+        if (skillHelpId) {
+          setSkillHelpId(null)
+          return
+        }
         onClose?.()
       }
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
-  }, [open, onClose, focusSheetId])
+  }, [open, onClose, focusSheetId, skillHelpId, abilityPickerOpen, ritualPickerOpen, itemPickerOpen])
 
   useEffect(() => {
     if (!open || !sheet?.id) return undefined
@@ -808,11 +838,11 @@ export function CharacterSheet({ open, onClose, focusSheetId = null, onOpenBook 
                     <button
                       type="button"
                       className="cs-skill-name"
-                      title={`Testar ${skill.name} ×${rollTimes}`}
+                      title={`Regras de ${skill.name}`}
                       onClick={() => {
                         setQuickKind('skill')
                         setQuickSkill(skill.id)
-                        setLastRoll(rollMany(rollTimes, () => rollSkillCheck(sheet, skill.id)))
+                        setSkillHelpId(skill.id)
                       }}
                     >
                       {skillDisplayName(skill)}
@@ -1146,21 +1176,56 @@ export function CharacterSheet({ open, onClose, focusSheetId = null, onOpenBook 
 
               {tab === 'habilidades' && (
                 <div className="cs-ability-panel">
-                  <button
-                    type="button"
-                    className="cs-primary-btn"
-                    onClick={() =>
+                  <div className="cs-ability-toolbar">
+                    <button
+                      type="button"
+                      className="cs-primary-btn"
+                      onClick={() => setAbilityPickerOpen(true)}
+                    >
+                      + Adicionar Habilidades
+                    </button>
+                    <button
+                      type="button"
+                      className="cs-ghost-btn"
+                      onClick={() =>
+                        patch((p) => ({
+                          ...p,
+                          abilityCards: [
+                            ...(p.abilityCards || []),
+                            createAbility({ source: 'custom' })
+                          ]
+                        }))
+                      }
+                    >
+                      Personalizada
+                    </button>
+                  </div>
+                  <AbilityPicker
+                    open={abilityPickerOpen}
+                    onClose={() => setAbilityPickerOpen(false)}
+                    ownedIds={(sheet.abilityCards || [])
+                      .map((h) => h.catalogId)
+                      .filter(Boolean)}
+                    onAdd={(ability) => {
                       patch((p) => ({
                         ...p,
                         abilityCards: [
                           ...(p.abilityCards || []),
-                          createAbility({ source: 'custom' })
+                          createAbility({
+                            catalogId: ability.id,
+                            nome: ability.name,
+                            descricao: [
+                              ability.description,
+                              ability.prereq ? `Pré-requisito: ${ability.prereq}` : ''
+                            ]
+                              .filter(Boolean)
+                              .join('\n\n'),
+                            source: ability.category || 'catalog'
+                          })
                         ]
                       }))
-                    }
-                  >
-                    + Adicionar Nova Habilidade
-                  </button>
+                    }}
+                  />
                   <div className="cs-ability-list">
                     {(sheet.abilityCards || []).length === 0 && (
                       <p className="cs-empty">Nenhuma habilidade. Escolha classe/origem ou adicione.</p>
@@ -1250,70 +1315,379 @@ export function CharacterSheet({ open, onClose, focusSheetId = null, onOpenBook 
                       />
                     </div>
                   </div>
-                  <div className="cs-ritual-catalog">
-                    <h4>Catálogo rápido</h4>
-                    <ul>
-                      {RITUAL_CATALOG.map((r) => (
-                        <li key={r.id}>
-                          <span>
-                            <strong>{r.name}</strong> · C{r.circulo} · {r.pe} PE
-                          </span>
-                          <button
-                            type="button"
-                            className="cs-ghost-btn"
-                            onClick={() => {
-                              const pe = Number(sheet.vitals?.esforco?.current) || 0
-                              if (pe < r.pe) {
-                                setLastRoll({
-                                  expr: r.name,
-                                  detail: 'PE insuficiente',
-                                  ok: false,
-                                  total: 0
-                                })
-                                return
-                              }
-                              const nextPe = pe - r.pe
-                              patch({
-                                vitals: {
-                                  ...sheet.vitals,
-                                  esforco: {
-                                    ...sheet.vitals.esforco,
-                                    current: nextPe
-                                  }
-                                }
-                              })
-                              const check = rollSkillCheck(sheet, 'ocultismo')
-                              const dt = ritualDt.total + (r.dtBonus || 0)
-                              const ok = check.ok && check.total >= dt
-                              setLastRoll({
-                                expr: `${r.name} vs DT ${dt}`,
-                                detail: `${check.detail || ''} · ${ok ? 'sucesso' : 'falha'} (−${r.pe} PE)`,
-                                ok,
-                                total: check.total
-                              })
-                            }}
-                          >
-                            Conjurar
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
+                  <div className="cs-ability-toolbar">
+                    <button
+                      type="button"
+                      className="cs-primary-btn"
+                      onClick={() => setRitualPickerOpen(true)}
+                    >
+                      + Adicionar Ritual
+                    </button>
+                    <button
+                      type="button"
+                      className="cs-ghost-btn"
+                      onClick={() =>
+                        patch((p) => ({
+                          ...p,
+                          ritualCards: [
+                            ...(p.ritualCards || []),
+                            createRitualCard()
+                          ]
+                        }))
+                      }
+                    >
+                      Novo Ritual
+                    </button>
                   </div>
-                  <textarea
-                    className="cs-textarea"
-                    placeholder="Rituais conhecidos…"
-                    value={sheet.rituais}
-                    onChange={(e) => patch({ rituais: e.target.value })}
+                  <RitualPicker
+                    open={ritualPickerOpen}
+                    onClose={() => setRitualPickerOpen(false)}
+                    ownedIds={(sheet.ritualCards || [])
+                      .map((r) => r.catalogId)
+                      .filter(Boolean)}
+                    onAdd={(ritual) => {
+                      const pe = ritual.pe ?? ritualPeCost(ritual.circle) ?? 1
+                      patch((p) => ({
+                        ...p,
+                        ritualCards: [
+                          ...(p.ritualCards || []),
+                          createRitualCard({
+                            catalogId: ritual.id,
+                            nome: ritual.name,
+                            elemento: ritual.element || '',
+                            circulo: ritual.circle || 1,
+                            pe,
+                            descricao: [
+                              [
+                                ritual.execucao && `Execução: ${ritual.execucao}`,
+                                ritual.alcance && `Alcance: ${ritual.alcance}`,
+                                ritual.alvo && `Alvo: ${ritual.alvo}`,
+                                ritual.duracao && `Duração: ${ritual.duracao}`,
+                                ritual.resistencia && `Resistência: ${ritual.resistencia}`
+                              ]
+                                .filter(Boolean)
+                                .join(' · '),
+                              ritual.description,
+                              ritual.trueForm
+                            ]
+                              .filter(Boolean)
+                              .join('\n\n')
+                          })
+                        ]
+                      }))
+                    }}
                   />
+                  <div className="cs-ability-list">
+                    {(sheet.ritualCards || []).length === 0 && (
+                      <p className="cs-empty">Nenhum ritual. Adicione do catálogo ou crie um.</p>
+                    )}
+                    {(sheet.ritualCards || []).map((rit) => {
+                      const peCost = Number(rit.pe) || ritualPeCost(rit.circulo) || 1
+                      return (
+                        <article key={rit.id} className="cs-ability-card cs-ritual-card">
+                          <div className="cs-ability-top">
+                            <input
+                              className="cs-ability-name"
+                              value={rit.nome}
+                              onChange={(e) => {
+                                const nome = e.target.value
+                                patch((p) => ({
+                                  ...p,
+                                  ritualCards: (p.ritualCards || []).map((r) =>
+                                    r.id === rit.id ? { ...r, nome } : r
+                                  )
+                                }))
+                              }}
+                            />
+                            <span className="cs-ability-source">
+                              {[rit.elemento, rit.circulo ? `${rit.circulo}º` : '', `${peCost} PE`]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            </span>
+                            <button
+                              type="button"
+                              className="cs-ghost-btn"
+                              title="Conjurar (gasta PE + Ocultismo)"
+                              onClick={() => {
+                                const pe = Number(sheet.vitals?.esforco?.current) || 0
+                                if (pe < peCost) {
+                                  setLastRoll({
+                                    expr: rit.nome,
+                                    detail: 'PE insuficiente',
+                                    ok: false,
+                                    total: 0
+                                  })
+                                  return
+                                }
+                                patch({
+                                  vitals: {
+                                    ...sheet.vitals,
+                                    esforco: {
+                                      ...sheet.vitals.esforco,
+                                      current: pe - peCost
+                                    }
+                                  }
+                                })
+                                const check = rollSkillCheck(sheet, 'ocultismo')
+                                const dt = ritualDt.total
+                                const ok = check.ok && check.total >= dt
+                                setLastRoll({
+                                  expr: `${rit.nome} vs DT ${dt}`,
+                                  detail: `${check.detail || ''} · ${ok ? 'sucesso' : 'falha'} (−${peCost} PE)`,
+                                  ok,
+                                  total: check.total
+                                })
+                              }}
+                            >
+                              Conjurar
+                            </button>
+                            <button
+                              type="button"
+                              className="cs-icon-btn cs-icon-btn--danger"
+                              title="Remover"
+                              onClick={() =>
+                                patch((p) => ({
+                                  ...p,
+                                  ritualCards: (p.ritualCards || []).filter((r) => r.id !== rit.id)
+                                }))
+                              }
+                            >
+                              ×
+                            </button>
+                          </div>
+                          <div className="cs-ritual-meta">
+                            <label>
+                              Círculo
+                              <input
+                                type="number"
+                                min={1}
+                                max={4}
+                                value={rit.circulo ?? 1}
+                                onChange={(e) => {
+                                  const circulo = Math.max(1, Math.min(4, Number(e.target.value) || 1))
+                                  const pe = ritualPeCost(circulo) ?? rit.pe
+                                  patch((p) => ({
+                                    ...p,
+                                    ritualCards: (p.ritualCards || []).map((r) =>
+                                      r.id === rit.id ? { ...r, circulo, pe } : r
+                                    )
+                                  }))
+                                }}
+                              />
+                            </label>
+                            <label>
+                              PE
+                              <input
+                                type="number"
+                                min={0}
+                                value={rit.pe ?? peCost}
+                                onChange={(e) => {
+                                  const pe = Number(e.target.value) || 0
+                                  patch((p) => ({
+                                    ...p,
+                                    ritualCards: (p.ritualCards || []).map((r) =>
+                                      r.id === rit.id ? { ...r, pe } : r
+                                    )
+                                  }))
+                                }}
+                              />
+                            </label>
+                            <label>
+                              Elemento
+                              <input
+                                value={rit.elemento || ''}
+                                onChange={(e) => {
+                                  const elemento = e.target.value
+                                  patch((p) => ({
+                                    ...p,
+                                    ritualCards: (p.ritualCards || []).map((r) =>
+                                      r.id === rit.id ? { ...r, elemento } : r
+                                    )
+                                  }))
+                                }}
+                              />
+                            </label>
+                          </div>
+                          <textarea
+                            className="cs-ability-desc"
+                            value={rit.descricao}
+                            onChange={(e) => {
+                              const descricao = e.target.value
+                              patch((p) => ({
+                                ...p,
+                                ritualCards: (p.ritualCards || []).map((r) =>
+                                  r.id === rit.id ? { ...r, descricao } : r
+                                )
+                              }))
+                            }}
+                            rows={4}
+                          />
+                        </article>
+                      )
+                    })}
+                  </div>
+                  <details className="cs-ability-notes">
+                    <summary>Notas livres</summary>
+                    <textarea
+                      className="cs-textarea"
+                      placeholder="Anotações extras de rituais…"
+                      value={sheet.rituais}
+                      onChange={(e) => patch({ rituais: e.target.value })}
+                    />
+                  </details>
                 </div>
               )}
               {tab === 'inventario' && (
-                <textarea
-                  className="cs-textarea"
-                  placeholder="Itens, peso, anotações…"
-                  value={sheet.inventario}
-                  onChange={(e) => patch({ inventario: e.target.value })}
-                />
+                <div className="cs-ability-panel">
+                  <div className="cs-ability-toolbar">
+                    <button
+                      type="button"
+                      className="cs-primary-btn"
+                      onClick={() => setItemPickerOpen(true)}
+                    >
+                      + Adicionar Itens
+                    </button>
+                    <button
+                      type="button"
+                      className="cs-ghost-btn"
+                      onClick={() =>
+                        patch((p) => ({
+                          ...p,
+                          inventoryItems: [
+                            ...(p.inventoryItems || []),
+                            createInventoryItem()
+                          ]
+                        }))
+                      }
+                    >
+                      Personalizado
+                    </button>
+                  </div>
+                  <ItemPicker
+                    open={itemPickerOpen}
+                    onClose={() => setItemPickerOpen(false)}
+                    ownedIds={(sheet.inventoryItems || [])
+                      .map((it) => it.catalogId)
+                      .filter(Boolean)}
+                    onAdd={(item) => {
+                      patch((p) => ({
+                        ...p,
+                        inventoryItems: [
+                          ...(p.inventoryItems || []),
+                          createInventoryItem({
+                            catalogId: item.id,
+                            nome: item.name,
+                            categoria: item.category || 'geral',
+                            summary: item.summary || '',
+                            descricao: [item.summary, item.description]
+                              .filter(Boolean)
+                              .join('\n\n'),
+                            espacos: item.meta?.espacos ?? 1
+                          })
+                        ]
+                      }))
+                    }}
+                  />
+                  <div className="cs-ability-list">
+                    {(sheet.inventoryItems || []).length === 0 && (
+                      <p className="cs-empty">Inventário vazio. Adicione do catálogo ou crie um item.</p>
+                    )}
+                    {(sheet.inventoryItems || []).map((it) => (
+                      <article key={it.id} className="cs-ability-card">
+                        <div className="cs-ability-top">
+                          <input
+                            className="cs-ability-name"
+                            value={it.nome}
+                            onChange={(e) => {
+                              const nome = e.target.value
+                              patch((p) => ({
+                                ...p,
+                                inventoryItems: (p.inventoryItems || []).map((row) =>
+                                  row.id === it.id ? { ...row, nome } : row
+                                )
+                              }))
+                            }}
+                          />
+                          <span className="cs-ability-source">{it.categoria || 'geral'}</span>
+                          <button
+                            type="button"
+                            className="cs-icon-btn cs-icon-btn--danger"
+                            title="Remover"
+                            onClick={() =>
+                              patch((p) => ({
+                                ...p,
+                                inventoryItems: (p.inventoryItems || []).filter(
+                                  (row) => row.id !== it.id
+                                )
+                              }))
+                            }
+                          >
+                            ×
+                          </button>
+                        </div>
+                        <div className="cs-ritual-meta">
+                          <label>
+                            Qtd
+                            <input
+                              type="number"
+                              min={0}
+                              value={it.quantidade ?? 1}
+                              onChange={(e) => {
+                                const quantidade = Math.max(0, Number(e.target.value) || 0)
+                                patch((p) => ({
+                                  ...p,
+                                  inventoryItems: (p.inventoryItems || []).map((row) =>
+                                    row.id === it.id ? { ...row, quantidade } : row
+                                  )
+                                }))
+                              }}
+                            />
+                          </label>
+                          <label>
+                            Espaços
+                            <input
+                              type="number"
+                              min={0}
+                              value={it.espacos ?? 1}
+                              onChange={(e) => {
+                                const espacos = Math.max(0, Number(e.target.value) || 0)
+                                patch((p) => ({
+                                  ...p,
+                                  inventoryItems: (p.inventoryItems || []).map((row) =>
+                                    row.id === it.id ? { ...row, espacos } : row
+                                  )
+                                }))
+                              }}
+                            />
+                          </label>
+                        </div>
+                        <textarea
+                          className="cs-ability-desc"
+                          value={it.descricao}
+                          onChange={(e) => {
+                            const descricao = e.target.value
+                            patch((p) => ({
+                              ...p,
+                              inventoryItems: (p.inventoryItems || []).map((row) =>
+                                row.id === it.id ? { ...row, descricao } : row
+                              )
+                            }))
+                          }}
+                          rows={3}
+                        />
+                      </article>
+                    ))}
+                  </div>
+                  <details className="cs-ability-notes">
+                    <summary>Notas livres</summary>
+                    <textarea
+                      className="cs-textarea"
+                      placeholder="Itens, peso, anotações…"
+                      value={sheet.inventario}
+                      onChange={(e) => patch({ inventario: e.target.value })}
+                    />
+                  </details>
+                </div>
               )}
               {tab === 'descricao' && (
                 <textarea
@@ -1340,6 +1714,66 @@ export function CharacterSheet({ open, onClose, focusSheetId = null, onOpenBook 
             <button type="button" className="cs-icon-btn" onClick={() => setLastRoll(null)}>
               ×
             </button>
+          </div>
+        )}
+
+        {skillHelpId && (
+          <div
+            className="cs-skill-help"
+            role="dialog"
+            aria-modal="true"
+            aria-label={skillHelp?.title || 'Perícia'}
+          >
+            <div className="cs-skill-help__panel">
+              <header className="cs-skill-help__head">
+                <h3>{skillHelp?.title || SKILLS.find((s) => s.id === skillHelpId)?.name || 'Perícia'}</h3>
+                <button
+                  type="button"
+                  className="cs-icon-btn"
+                  onClick={() => setSkillHelpId(null)}
+                  aria-label="Fechar"
+                >
+                  ×
+                </button>
+              </header>
+              <div className="cs-skill-help__body">
+                {skillHelp?.intro || skillHelp?.uses?.length ? (
+                  <>
+                    {skillHelp.intro ? (
+                      <p className="cs-skill-help__intro">{skillHelp.intro}</p>
+                    ) : null}
+                    {(skillHelp.uses || []).map((use) => (
+                      <p key={use.name} className="cs-skill-help__use">
+                        <strong className="cs-skill-help__use-name">{use.name}</strong>{' '}
+                        {use.text}
+                      </p>
+                    ))}
+                  </>
+                ) : (
+                  <p className="cs-skill-help__empty">
+                    Ainda não há texto de regras para esta perícia. O d20 ao lado continua
+                    rolando o teste.
+                  </p>
+                )}
+              </div>
+              <footer className="cs-skill-help__foot">
+                <button
+                  type="button"
+                  className="cs-primary-btn"
+                  onClick={() => {
+                    setLastRoll(rollMany(rollTimes, () => rollSkillCheck(sheet, skillHelpId)))
+                  }}
+                >
+                  Testar {skillHelp?.title || 'perícia'} ×{rollTimes}
+                </button>
+              </footer>
+            </div>
+            <button
+              type="button"
+              className="cs-skill-help__backdrop"
+              aria-label="Fechar"
+              onClick={() => setSkillHelpId(null)}
+            />
           </div>
         )}
         </div>

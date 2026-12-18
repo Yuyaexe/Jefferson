@@ -1,0 +1,1534 @@
+
+
+===== PAGE 64 LEFT =====
+ARMAS
+Armas são classificadas de acordo com a proficiência
+necessária para usá-las (simples, táticas, pesadas), tipo
+(ataque corpo a corpo ou à distância) e empunhadura
+(leve, uma mão ou duas mãos).
+Prof iciência
+Armas Simples. Armas de manejo fácil, como facas,
+bastões e revólveres. Todos os personagens sabem
+usar armas simples.
+Armas Táticas. Espadas, fuzis e outras armas de
+manejo complexo. Apenas combatentes começam o
+jogo sabendo usar armas táticas.
+Armas Pesadas. Metralhadoras, lança-chamas e
+outras armas destruidoras. Nenhuma classe começa
+sabendo usar armas pesadas.
+Penalidade por Não Proficiência. Se você
+atacar com uma arma com a qual não seja proficiente,
+sofre – OO nos testes de ataque.
+Tipo
+Corpo a Corpo. Podem ser usadas para atacar
+alvos adjacentes. Para atacar com uma arma de combate corpo a corpo, faça um teste de Luta. Quando
+você ataca com uma arma corpo a corpo, soma seu
+valor de Força às rolagens de dano.
+Ataque à Distância. Podem ser usadas para atacar alvos adjacentes ou à distância. Para atacar com
+uma arma de combate à distância, faça um teste de
+Pontaria. São subdivididas em de arremesso , disparo e
+fogo . Quando você ataca com uma arma de arremesso,
+soma seu valor de Força às rolagens de dano. Quando
+ataca com uma arma de disparo ou de fogo, não soma
+nenhum valor de atributo às rolagens de dano.
+Arremesso. A própria arma é atirada, como uma I
+faca. Sacar uma arma de arremesso é uma ação de
+movimento.
+19.
+I Disparo. A arma dispara um projétil, como um
+18. arco atira flechas. Recarregar uma arma de disparo
+exige as duas mãos.
+I Fogo. Armas de fogo são afetadas por efeitos que
+afetam armas de disparo. Porém, alguns efeitos
+afetam apenas armas de fogo.
+54
+
+===== PAGE 64 RIGHT =====
+Empunhadura
+Leve. Esta arma é usada com uma mão. Ataques
+desarmados e armas naturais sempre são armas leves.
+Uma Mão. Esta arma é usada com uma mão, deixando a outra mão livre para outros fins.
+Duas Mãos. Esta arma é usada com as duas mãos.
+Apoiá-la no chão para livrar uma mão é uma ação
+livre. Reempunhá-la é uma ação de movimento.
+CARACTERÍSTICAS
+DAS ARMAS
+Categoria. A categoria do item, para efeitos de
+quais equipamentos você pode requisitar.
+Dano. Quando você acerta um ataque, rola o dano
+indicado. O resultado é subtraído dos pontos de
+vida do alvo. Veja mais detalhes sobre ferimentos e
+morte no Capítulo 4 .
+Crítico. Quando você acerta um ataque rolando
+um 20 natural (ou seja, o dado mostra um 20), faz um
+acerto crítico. Neste caso, multiplique os dados de
+dano por 2. Bônus numéricos e dados extras (como
+pela habilidade Ataque Furtivo) não são multiplicados. Por exemplo, um dano de 1d8+3 torna-se 2d8+3
+com um acerto crítico.
+Algumas armas fazem críticos em margem maior que
+20 ou multiplicam o dano por um valor maior que 2.
+De modo geral, armas mais precisas (espadas, fuzis)
+têm maiores chances de atingir pontos vulneráveis,
+enquanto armas mais destruidoras (machados, espingardas…) causam maior estrago ao fazê-lo.
+Efeitos que aumentam a margem de ameaça diminuem
+o número necessário para conseguir um crítico. Já
+efeitos que aumentam o multiplicador de crítico são
+acrescentados ao número do multiplicador.
+A arma tem margem de ameaça 19 ou 20.
+A arma tem margem de ameaça 18, 19 ou 20.
+x2, x3, x4. A arma causa dano dobrado, triplicado
+ou quadruplicado em caso de acerto crítico.
+19/x3. A arma tem margem de ameaça 19 ou 20 e
+causa dano triplicado em caso de acerto crítico.
+
+===== PAGE 65 LEFT =====
+Alcance. Armas com alcance podem ser usadas para
+ataques à distância. As categorias de alcance são curto
+(9m, ou 6 quadrados em um mapa), médio (18m ou 12
+quadrados), longo (36m ou 24 quadrados) e extremo
+(90m ou 60 quadrados). Você pode atacar dentro do
+alcance sem sofrer penalidades. Você pode atacar até
+o dobro do alcance, mas sofre – O no teste de ataque.
+Armas sem valor de alcance podem ser arremessadas
+em alcance curto com – O no teste de ataque.
+
+===== PAGE 65 RIGHT =====
+Tipo. Indica o tipo de dano causado pela arma. Armas tipicamente causam dano por corte (C), impacto
+(I), perfuração (P) ou balístico (B). Muitas criaturas
+são resistentes ou imunes a certos tipos de dano,
+então possuir armas diferentes é uma boa estratégia.
+Espaço. A quantidade de espaços que a arma ocupa
+em seu inventário. Inclui acessórios básicos da arma,
+como coldres para pistolas e bainhas para espadas,
+mas não munição.
+55
+
+===== PAGE 66 LEFT =====
+TABELA3.3: ARMAS
+A rm A C A tegori A D A no
+Armas Simples
+Corpo a Corpo – Leves
+Coronhada — 1d4/1d6
+Faca 0 1d4
+Martelo 0 1d6
+Punhal 0 1d4
+Corpo a Corpo – Uma Mão
+Bastão 0 1d6/1d8
+Machete 0 1d6
+Lança 0 1d6
+Corpo a Corpo – Duas Mãos
+Cajado 0 1d6/1d6
+Armas de Disparo – Duas Mãos
+Arco 0 1d6
+Flechas 0 —
+Besta 0 1d8
+Flechas 0 —
+Armas de Fogo – Leves
+Pistola I 1d12
+Balas curtas 0 —
+Revólver I 2d6
+Balas curtas 0 —
+Armas de Fogo – Duas Mãos
+Fuzil de caça I 2d8
+Balas longas I —
+Armas Táticas
+Corpo a Corpo – Leves
+Machadinha 0 1d6
+Nunchaku 0 1d8
+Corpo a Corpo – Uma Mão
+Corrente 0 1d8
+Espada I 1d8/1d10
+Florete I 1d6
+Machado I 1d8
+Maça I 2d4
+56
+
+===== PAGE 66 RIGHT =====
+C ríti C o A l CA n C e t ipo e sp A ços
+x2 — I —
+19 Curto C 1
+x2 — I 1
+x3 — P 1
+x2 — I 1
+19 — C 1
+x2 Curto P 1
+x2 — I 2
+x3 Médio P 2
+— — — 1
+19 Médio P 2
+— — — 1
+18 Curto B 1
+— — — 1
+19/x3 Curto B 1
+— — — 1
+19/x3 Médio B 2
+— — — 1
+x3 Curto C 1
+x2 — I 1
+x2 — I 1
+19 — C 1
+18 — C 1
+x3 — C 1
+x2 — I 1
+
+===== PAGE 67 LEFT =====
+TABELA3.3: ARMAS
+A rm A C A tegori A D A
+Corpo a Corpo – Duas Mãos
+Acha I 1d12
+Gadanho I 2d4
+Katana I 1d10
+Marreta I 3d4
+Montante I 2d6
+Motosserra I 3d6
+Armas de Disparo – Duas Mãos
+Arco composto I 1d10
+Flechas 0 —
+Balestra I 1d12
+Flechas 0 —
+Armas de Fogo – Uma Mão
+Submetralhadora I 2d6
+Balas curtas 0 —
+Armas de Fogo – Duas Mãos
+Espingarda I 4d6
+Cartuchos I —
+Fuzil de assalto II 2d10
+Balas longas I —
+Fuzil de precisão III 2d10
+Balas longas I —
+Armas Pesadas
+Armas de Fogo – Duas Mãos
+Bazuca III 10d8
+Foguete I —
+Lança-chamas III 6d6
+Combustível I —
+Metralhadora II 2d12
+Balas longas I —
+ARMAS IMPROVISADAS & ATAQUES DESARMADOS
+Você pode atacar com um objeto que não tenha sido
+feito para isso, como uma cadeira ou panela, mas
+O no teste de ataque. Uma arma improvisada sofre –
+é uma arma corpo a corpo de uma mão com dano 1d6,
+mas o mestre pode decidir outros parâmetros.
+
+===== PAGE 67 RIGHT =====
+no C ríti C o A l CA n C e t ipo e sp A ços
+x3 — C 2
+x4 — C 2
+19 — C 2
+x2 — I 2
+19 — C 2
+x2 — C 2
+x3 Médio P 2
+— — — 1
+19 Médio P 2
+— — — 1
+19/x3 Curto B 1
+— — — 1
+x3 Curto B 2
+— — — 1
+19/x3 Médio B 2
+— — — 1
+19/x3 Longo B 2
+— — — 1
+x2 Médio I 2
+— — — 1
+x2 Curto Fogo 2
+— — — 1
+19/x3 Médio B 2
+— — — 1
+Você também pode atacar com seu corpo, desferindo
+um soco, chute ou outro golpe. Independente do
+golpe, um ataque desarmado é considerado uma arma
+corpo a corpo leve com dano 1d3 não letal, e não é
+afetado por efeitos que mencionem objetos ou armas.
+57
+
+===== PAGE 68 LEFT =====
+DESCRIÇÃO
+DAS ARMAS
+Acha. Um machado grande e pesado, usado no corte
+de árvores largas.
+Arco. Um arco e flecha comum, próprio para tiro
+ao alvo.
+Arco Composto. Este arco moderno usa materiais
+de alta tensão e um sistema de roldanas para gerar
+mais pressão. Ao contrário de outras armas de disparo, permite que você aplique seu valor de Força às
+rolagens de dano.
+Balestra. Uma besta pesada, capaz de disparos
+poderosos. Exige uma ação de movimento para ser
+recarregada a cada disparo.
+Bastão. Um cilindro de madeira maciça. Pode ser um
+taco de beisebol, um cassetete da polícia, uma tonfa
+ou apenas uma clava envolta em pregos ou arame
+farpado. Você pode empunhar um bastão com uma
+mão (dano 1d6) ou com as duas (dano 1d8).
+Bazuca. Este lança-foguetes foi concebido como
+uma arma anti-tanques, mas também se mostrou
+eficaz contra criaturas. A bazuca causa seu dano no
+alvo atingido e em todos os seres num raio de 3m;
+esses seres (mas não o alvo atingido diretamente) têm
+direito a um teste de Reflexos (DT Agi) para reduzir
+o dano à metade. Você pode disparar o foguete num
+ponto qualquer em alcance médio, em vez de num
+ser específico; nesse caso, não precisa rolar ataque
+e não tem chance de errar (mas também não acerta
+nenhum ser diretamente). A bazuca exige uma ação
+de movimento para ser recarregada a cada disparo.
+Besta. Esta arma da antiguidade exige uma ação
+de movimento para ser recarregada a cada disparo.
+Cajado. Um cabo de madeira ou barra de ferro
+longos. Inclui o bo usado em artes marciais. É uma
+arma ágil . Além disso, pode ser usado com Combater
+com Duas Armas (e poderes similares) para fazer
+ataques adicionais, como se fosse uma arma de uma
+mão e uma arma leve.
+Corrente. Um pedaço de corrente grossa pode ser
+usado como uma arma bastante efetiva. A corrente
+fornece +2 em testes para desarmar e derrubar.
+Espada. Uma arma medieval, como uma espada longa
+dos cavaleiros europeus ou uma cimitarra sarracena.
+Você pode empunhar uma espada com uma mão
+(dano 1d8) ou com as duas (dano 1d10).
+58
+
+===== PAGE 68 RIGHT =====
+Espingarda. Arma de fogo longa e com cano liso. A
+espingarda causa apenas metade do dano em alcance
+médio ou maior.
+Faca. Uma lâmina afiada, como uma navalha, uma
+faca de churrasco ou uma faca militar (facas de cozinha pequenas causam apenas 1d3 pontos de dano).
+É uma arma ágil e pode ser arremessada.
+Florete. Esta espada de lâmina fina e comprida é
+usada por esgrimistas. É uma arma ágil .
+Fuzil de Assalto. A arma de fogo padrão da maioria
+dos exércitos modernos. É uma arma automática .
+Fuzil de Caça. Esta arma de fogo é bastante popular
+entre fazendeiros, caçadores e atiradores esportistas.
+Fuzil de Precisão. Esta arma de fogo de uso militar
+é projetada para disparos longos e precisos. Se for
+veterano em Pontaria e mirar com um fuzil de precisão (veja a página 87), você recebe +5 na margem
+de ameaça de seu ataque.
+Gadanho. Uma ferramenta agrícola, o gadanho
+é uma versão maior da foice, para uso com as duas
+mãos. Foi criada para ceifar cereais, mas também
+pode ceifar vidas.
+Katana. Originária do Japão, esta espada longa e
+levemente curvada transcendeu os séculos. É uma
+arma ágil . Se você for veterano em Luta pode usá-la
+como uma arma de uma mão.
+Lança. Uma haste de madeira com uma ponta metálica afiada, a lança é uma arma arcaica, mas usada
+ainda hoje por artistas marciais. Pode ser arremessada.
+Lança-chamas. Equipamento militar que esguicha
+líquido inflamável incandescente. Um lança-chamas
+atinge todos os seres em uma linha de 1,5m de largura
+com alcance curto, mas não alcança além disso. Faça
+um único teste de ataque e compare o resultado com
+a Defesa de todos os seres na área. Além de sofrer
+dano, seres atingidos ficam em chamas.
+Machadinha. Ferramenta útil para cortar madeira,
+muito comum em fazendas e canteiros de obras. Pode
+ser arremessada.
+Machado. Uma ferramenta importante para lenhadores e bombeiros, um machado pode causar
+ferimentos terríveis.
+Maça. Bastão com uma cabeça metálica cheia de
+protuberâncias.
+Machete. Uma lâmina longa e larga, muito usada
+como ferramenta para abrir trilhas.
+Marreta. Normalmente usada para demolir paredes,
+também pode ser usada para demolir pessoas. Use
+
+===== PAGE 69 LEFT =====
+estas estatísticas para outras ferramentas de constru-
+ção civil, como picaretas.
+Martelo. Esta ferramenta comum pode ser usada
+como arma na falta de opções melhores.
+Metralhadora. Uma arma de fogo pesada, de
+uso militar. Para atacar com uma metralhadora, você
+precisa ter Força 4 ou maior ou gastar uma ação de
+movimento para apoiá-la em seu tripé ou suporte
+apropriado; caso contrário, sofre –5 em seus ataques.
+Uma metralhadora é uma arma automática .
+Montante. Enorme e pesada, esta espada de 1,5m
+de comprimento foi uma das armas mais poderosas
+em seu tempo.
+Motoserra. Uma ferramenta capaz de causar ferimentos profundos; sempre que rolar um 6 em um
+dado de dano com uma motosserra, role um dado
+de dano adicional. Apesar de potente, esta arma é
+desajeitada e impõe – O nos seus testes de ataque.
+Ligar uma motosserra gasta uma ação de movimento.
+Nunchaku. Dois bastões curtos de madeira ligados
+por uma corrente. É uma arma ágil .
+Pistola. Uma arma de mão comum entre policiais
+e militares por ser facilmente recarregável.
+Punhal. Uma faca de lâmina longa e pontiaguda,
+usada por cultistas em seus rituais. É uma arma ágil .
+Revólver. A arma de fogo mais comum, e uma das
+mais confiáveis.
+Submetralhadora. Esta arma de fogo automática
+pode ser empunhada com apenas uma mão.
+Habi l idades de Armas
+Armas Ágeis
+Facas, punhais, cajados, nunchakus, floretes e katanas
+permitem que você aplique sua Agilidade em vez de
+sua Força em testes de ataque e rolagens de dano
+realizadas com elas.
+Armas Automáticas
+Fuzis de assalto, submetralhadoras e metralhadoras
+podem disparar tiros únicos, usando a regra normal,
+ou rajadas. Quando dispara uma rajada, você sofre
+– O no teste de ataque, mas causa 1 dado de dano
+adicional do mesmo tipo.
+Coronhada
+Você pode usar uma arma de fogo como uma arma
+corpo a corpo. O dano é 1d4 de impacto para armas
+de fogo leves e de uma mão (como pistolas) e 1d6 para
+armas de fogo de duas mãos (como fuzis).
+
+===== PAGE 69 RIGHT =====
+TABELA 3.4: MUNIÇÕES
+M unição C ategoria e spaços
+Balas curtas 0 1
+Balas longas I 1
+Cartuchos I 1
+Combustível I 1
+Flechas 0 1
+Foguete I 1
+MUNIÇÕES
+A munição é representada por “pacotes”, como uma
+caixa de balas ou aljava de flechas. Cada pacote é
+suficiente para uma ou mais cenas, independente de
+quantos disparos (ataques) você fizer em cada uma.
+Quando você usar a munição pelo número de cenas
+especificado, gasta o pacote.
+Esse sistema abstrato representa o fato de que no
+caos de um combate vários disparos são dados, além
+de que parte da munição pode apresentar problemas
+ou se perder. Ele existe para manter o foco na ação
+e eliminar a necessidade de controlar o consumo de
+munição a cada disparo.
+Descrição das Munições
+Balas Curtas. Munição básica, usada em pistolas,
+revólveres e submetralhadoras. Um pacote de balas
+curtas dura duas cenas.
+Balas Longas. Maior e mais potente, esta munição
+é usada em fuzis e metralhadoras. Um pacote de balas
+longas dura uma cena.
+Cartuchos. Usados em espingardas, esses cartuchos
+são carregados com esferas de chumbo. Um pacote
+de cartuchos dura uma cena.
+Combustível. Um tanque de combustível para
+lança-chamas. Dura uma cena.
+Flechas. Usadas em arcos e bestas, flechas podem
+ser reaproveitadas após cada combate. Por isso, um
+pacote de flechas dura uma missão inteira.
+Foguete. Disparado por bazucas. Ao contrário de
+outras munições, cada foguete dura um único disparo, não uma cena. Para fazer vários ataques, você
+precisará carregar vários foguetes.
+59
+
+===== PAGE 70 LEFT =====
+MODIFICAÇÕES PARA ARMAS
+Ao escolher seu equipamento no início de uma missão, você pode requisitar armas modificadas , com
+uma ou mais melhorias. Cada modificação aumenta
+a categoria do item em I e fornece certos benef ícios.
+Assim, uma katana (categoria I) com as modificações
+certeira e perigosa é uma arma de categoria III. Modificações iguais não se acumulam — uma arma não
+pode ser certeira duas vezes, por exemplo.
+Descrição das Modi f icações
+Alongada. Com um cano mais longo, que aumenta
+a precisão dos disparos, a arma fornece +2 nos testes
+de ataque.
+Calibre Grosso. A arma é modificada para disparar munição de maior calibre, aumentando seu dano
+em mais um dado do mesmo tipo. Por exemplo, um
+revolver de calibre grosso causa 3d6 pontos de dano,
+enquanto um fuzil de precisão causa 3d10. Armas com
+esta modificação precisam usar munição específica
+de calibre grosso. Munição de calibre grosso possui o
+mesmo custo em categoria de munição normal, mas
+não pode ser usada em armas normais.
+Certeira. Fabricada para ser mais precisa e balanceada, a arma fornece +2 nos testes de ataque.
+Compensador. Apenas para armas automáticas.
+Um sistema de amortecimento reduz o coice da arma,
+anulando a penalidade em testes de ataque por disparar rajadas.
+Cruel. A arma possui a lâmina especialmente afiada
+ou foi fabricada com materiais mais densos. Fornece
++2 nas rolagens de dano.
+Discreta. A arma possui modificações para chamar
+menos atenção e ocupar menos espaço. Se for uma
+arma de fogo, pode ser desmontável, se for um bastão pode ser retrátil e assim por diante. Fornece +5
+em testes de Crime para ser ocultada (e permite que
+você faça esse teste mesmo que não seja treinado na
+perícia) e reduz o número de espaços ocupados em 1.
+Dum Dum. Estas balas são feitas para se expandir
+durante o impacto, produzindo ferimentos terríveis.
+Esta modificação só pode ser aplicada em balas curtas
+e longas e aumenta o multiplicador de crítico em +1.
+60
+
+===== PAGE 70 RIGHT =====
+Explosiva. Estas munições possuem uma gota de
+mercúrio ou glicerina, que fazem a bala explodir ao
+atingir o alvo. Esta modificação só pode ser aplicada
+em balas curtas e longas e aumenta o dano causado
+em +2d6.
+Ferrolho Automático. O mecanismo de ação
+da arma é modificado para disparar várias vezes
+em sequência. A arma se torna automática (veja a
+página 59).
+Mira Laser. Um laser interno cria um reflexo vermelho num retículo luminoso, que é visto pelo atirador
+e ajuda-o a realizar disparos mais letais. Aumenta a
+margem de ameaça em +2.
+Mira Telescópica. A arma possui uma luneta com
+marcações de medidas, ideal para disparos precisos de
+longa distância. Aumenta o alcance da arma em uma
+categoria (de curto para médio, de médio para longo,
+de longo para extremo) e permite que a habilidade
+Ataque Furtivo seja usada em qualquer alcance.
+Perigosa. A arma possui a lâmina afiada como uma
+navalha ou foi fabricada com materiais maciços. Seja
+como for, seus golpes possuem impacto terrível. Aumenta a margem de ameaça em +2.
+Silenciador. Um silenciador reduz em – OO a penalidade em Furtividade para se esconder no mesmo
+turno em que atacou com a arma de fogo.
+Tática. A arma possui cabo texturizado, bandoleira
+e outros acessórios que facilitam seu manuseio. Você
+pode sacar a arma como uma ação livre.
+Visão de Calor. A mira tem um sistema eletrô-
+nico que sobrepõe imagens visíveis e imagens em
+infravermelho, criando um contraste entre zonas
+frias e quentes. Ao disparar com a arma, você ignora
+qualquer camuflagem do alvo.
+
+===== PAGE 71 LEFT =====
+TABELA 3.5: MODIFICAÇÕES PARA ARMAS
+M odificação E f E ito
+Modificações para Armas Corpo a Corpo e de Disparo
+Certeira +2 em testes de ataque.
+Cruel +2 em rolagens de dano.
+Discreta
+Perigosa +2 em margem de ameaça.
+Tática Pode sacar como ação livre.
+Modificações para Armas de Fogo
+Alongada +2 em testes de ataque.
+Calibre Grosso
+Compensador Anula penalidade por rajadas.
+Discreta
+Ferrolho Automático A arma se torna automática.
+Mira Laser +2 em margem de ameaça
+Mira Telescópica
+Silenciador Reduz em – OO
+Tática Pode sacar como ação livre.
+Visão de Calor Ignora camuflagem.
+Modificações para Munições
+Dum dum +1 em multiplicador de crítico
+Explosiva Aumenta o dano em +2d6.
+ARMAS DE FOGO E A LEI
+Em muitos países, incluindo o Brasil, a posse, porte e venda de armas de
+fogo e munição é bastante restrita e controlada, chegando a ser ilegal na
+maioria das cinscunstâncias. Isso significa que personagens portando armas
+de forma ostensiva geralmente serão confrontados pela polícia e causarão
+certo estranhamento para a população. Também dificulta bastante o acesso a
+“comprá-las em uma loja”. Muitos agentes inclusive usam documentos
+órgãos de segurança e com a lei.
+
+===== PAGE 71 RIGHT =====
++5 em testes para ser ocultada e reduz o espaço em –1.
+Aumenta o dano em mais um dado do mesmo tipo.
++5 em testes para ser ocultada e reduz o espaço em –1.
+Aumenta alcance da arma e da habilidade Ataque Furtivo.
+a penalidade em Furtividade para se esconder após atacar.
+armas de fogo e munição durante uma missão, pois não é possível simplesmente
+falsificados para justificar o porte de suas armas e evitar problemas com os
+61
+
+===== PAGE 72 LEFT =====
+PROTEÇÕES
+A maioria dos civis e personagens sem treinamento em
+combate vestem roupas comuns. Pessoas esperando
+encrenca, por outro lado, podem usar proteções —
+trajes reforçados ou blindados.
+CARACTERÍSTICAS
+DAS PROTEÇÕES
+Defesa. O valor de Defesa fornecido pela proteção.
+Categoria. A categoria do item, para efeitos de
+quais equipamentos você pode requisitar.
+Espaço. O total de espaços ocupados pela proteção
+em seu inventário.
+Penalidade por Não Proficiência. Se você
+usar uma proteção com a qual não seja proficiente,
+sofre – OO em testes baseados em Força e Agilidade.
+DESCRIÇÃO
+Proteção Leve. Jaqueta de couro pesada ou um
+colete de kevlar. Essa proteção é tipicamente usada
+por seguranças e policiais.
+Proteção Pesada. Equipamento usado por forças
+especiais da polícia e pelo exército. Consiste de capacete, ombreiras, joelheiras e caneleiras, além de um
+colete com várias camadas de kevlar. Fornece resistência a balístico, corte, impacto e perfuração 2. No
+entanto, por ser desconfortável e volumosa, impõe –5
+em testes de perícias que sofrem penalidade de carga.
+Escudo. Um escudo medieval ou moderno, como
+aqueles usados por tropas de choque. Precisa ser
+empunhado em uma mão e fornece Defesa +2. Bônus
+na Defesa fornecido por um escudo acumula com
+o de uma proteção. Para efeitos de proficiência e
+penalidade por não proficiência, escudos contam
+como proteção pesada.
+MODIFICAÇÕES
+Assim como armas, proteções podem ser modificadas.
+Cada modificação aumenta a categoria do item em I
+e fornece certos benef ícios. Modificações iguais não
+se acumulam.
+62
+
+===== PAGE 72 RIGHT =====
+Descrição das Modi f icações
+Antibombas. Quimicamente tratada para resistir ao
+calor e revestida de preenchimentos para amortecer
+estilhaços. Acompanha um capacete com viseira para
+proteger da luz e barulho de explosões. Fornece +5
+em testes de resistência contra efeitos de área. Só
+pode ser aplicada em proteções pesadas.
+Blindada. Reforçada com placas de aço e cerâmica
+costuradas dentro das camadas de kevlar. Aumenta a
+resistência a dano para 5 e o espaço ocupado em +1.
+Só pode ser aplicada em proteções pesadas.
+Discreta. Colete compacto feito com kevlar denso
+para reduzir o volume. Reduz o número de espaços
+ocupados em 1, fornece +5 em testes de Crime para
+ser ocultada e permite que você faça esse teste mesmo que não seja treinado na perícia. Só pode ser
+aplicada em proteções leves.
+Reforçada. Aumenta a Defesa fornecida em +2 e o
+espaço ocupado em +1. Uma proteção não pode ser
+reforçada e discreta ao mesmo tempo.
+TABELA 3.6: PROTEÇÕES
+P roteção D efesa C ategoria e s P aços
+Leve +5 I 2
+Pesada +10 II 5
+Escudo +2 I 2
+TABELA 3. 7 : MODIFICAÇÕES
+PARA PROTEÇÕES
+M odificação E f E ito
++5 em testes de resistência
+Antibombas
+contra efeitos de área.
+Aumenta RD para 5
+Blindada
+e o espaço em +1.
++5 em testes de ocultar e
+Discreta
+reduz o espaço em –1.
+Aumenta a Defesa em +2
+Reforçada
+e o espaço em +1.
+
+===== PAGE 73 LEFT =====
+EQUIPAMENTO GERAL
+Além de armas e proteções, a Ordem dispõe de um
+arsenal de itens utilitários, que podem ser a diferen-
+ça entre o sucesso e o fracasso de qualquer agente.
+Equipamentos gerais são divididos em acessórios,
+explosivos, itens operacionais e itens paranormais.
+Vários itens gerais fornecem bônus em perícias.
+Bônus fornecidos por itens não são cumulativos —
+por exemplo, um personagem com um utensílio e
+uma vestimenta que forneçam bônus em Diplomacia
+recebe o benef ício de apenas um dos itens.
+Acessórios. Auxiliam um agente a usar perícias.
+Explosivos. Granadas e bombas antipessoais.
+Itens Operacionais. Equipamento variado.
+Itens Paranormais. Itens ligados ao Outro Lado.
+Acessórios
+Kit de Perícia. Um conjunto de ferramentas necessárias para algumas perícias ou usos de perícias. Sem
+o kit, você sofre –5 no teste. Existe um kit de perícia
+para cada perícia que exige este item.
+Utensílio. Um item comum que tenha uma utilidade específica, como um canivete, uma lupa, um
+smartphone ou um notebook. Um utensílio fornece +2 em uma perícia (exceto Luta e Pontaria).
+Por exemplo, um smartphone pode ser usado para
+acessar a internet e fornecer bônus em Ciências,
+enquanto um notebook pode ser preparado para
+invadir sistemas e fornecer bônus em Tecnologia.
+Você pode inventar itens menos realistas, como
+um “detector de mentiras portátil” que fornece +2
+em Intuição, mas o mestre tem a palavra final se o
+utensílio é apropriado ou não. Utensílios sempre
+ocupam 1 espaço e precisam ser empunhados para
+que o bônus seja aplicado.
+Vestimenta. Uma peça de vestuário que fornece
++2 em uma perícia (exceto Luta ou Pontaria). Por
+exemplo, um par de botas militares pode fornecer +2
+em Atletismo, um terno ou vestido elegante pode fornecer +2 em Diplomacia e um manto com glifos pode
+fornecer +2 em Ocultismo. Assim como utensílios, o
+benef ício de cada vestimenta deve ser aprovado pelo
+mestre. Você pode receber os bônus de no máximo
+duas vestimentas ao mesmo tempo. Vestir ou despir
+uma vestimenta é uma ação completa.
+
+===== PAGE 73 RIGHT =====
+TABELA 3.8:
+EQUIPAMENTOS GERAIS
+N ome C ategoria e spaços
+Acessórios
+Kit de perícia 0 1
+Utensílio I 1
+Vestimenta I 1
+Explosivos
+Granada de atordoamento 0 1
+Granada de fragmentação I 1
+Granada de fumaça 0 1
+Granada incendiária I 1
+Mina antipessoal I 1
+Itens Operacionais
+Algemas 0 1
+Arpéu 0 1
+Bandoleira I 1
+Binóculos 0 1
+Bloqueador de sinal I 1
+Cicatrizante I 1
+Corda 0 1
+Equipamento
+0 2
+de sobrevivência
+Lanterna tática I 1
+Máscara de gás 0 1
+Mochila militar I *
+Óculos de visão térmica I 1
+Pé de cabra 0 1
+Pistola de dardos I 1
+Pistola sinalizadora 0 1
+Soqueira 0 1
+Spray de pimenta I 1
+Taser I 1
+Traje hazmat I 2
+63
+
+===== PAGE 74 LEFT =====
+Modi f icações
+Acessór ios para
+Assim como armas, itens da categoria acessórios
+podem ser modificados. Cada modificação aumenta
+a categoria do item em I e fornece certos benef ícios.
+Usando modificações, é possível criar itens variados.
+Por exemplo, para criar um “smartphone hacker”,
+I podemos começar com um utensílio que concede
++2 em Atualidades, com aplicativos personalizados
+para hackear outros aparelhos (modificação fun-
+ção adicional, fornecendo +2 em Tecnologia) e que
+funciona como um kit de tecnologia (modificação
+instrumental). Este será um item de categoria III.
+I
+Cada modificação só pode ser aplicada ao mesmo
+acessório uma vez.
+Descrição das Modificações
+I
+Aprimorado. O bônus em perícia concedido pelo
+acessório aumenta para +5. Se o item tiver função
+adicional, esta modificação poderá ser escolhida uma
+I segunda vez para esta função.
+Discreto. O item é miniaturizado ou disfarçado
+como outro item inócuo (como um relógio). Reduz
+o número de espaços ocupados em 1, fornece +5
+em testes de Crime para ser ocultado e permite que
+você faça esse teste mesmo que não seja treinado
+na perícia.
+Função Adicional. O acessório fornece +2 em
+uma perícia adicional à sua escolha, sujeita à aprovação do mestre.
+Instrumental. O acessório pode ser usado como
+um kit de perícia específico (escolhido ao aplicar
+esta modificação).
+TABELA 3.9: MODIFICAÇÕES
+PARA ACESSÓRIOS
+M odificação E f E ito
+Aumenta um dos bônus
+Aprimorado
+em perícia para +5.
++5 em testes de ocultar
+Discreto
+e reduz o espaço em –1.
+Concede +2 a
+Função adicional
+uma perícia adicional.
+O acessório funciona
+Instrumental
+como um kit de perícia.
+64
+
+===== PAGE 74 RIGHT =====
+Explosivos
+Granadas. Para usar uma granada, você precisa
+empunhá-la e então gastar uma ação padrão para
+arremessá-la em um ponto à sua escolha em alcance
+médio. A granada afeta um raio de 6m a partir do
+ponto de impacto. O efeito que ela causa varia conforme o tipo de granada.
+Atordoamento. Também chamadas de flash-
+-bang , por criarem um estouro barulhento e luminoso. Seres na área ficam atordoados por 1 rodada
+(Fortitude DT Agi reduz para ofuscado e surdo
+por uma rodada).
+Fragmentação. Espalha fragmentos perfurantes. Seres na área sofrem 8d6 pontos de dano de
+perfuração (Reflexos DT Agi reduz à metade).
+Fumaça. Produz uma fumaça espessa e escura.
+Seres na área ficam cegos e sob camuflagem total.
+A fumaça dura 2 rodadas.
+Incendiária. Espalha labaredas incandescentes.
+Seres na área sofrem 6d6 pontos de dano de fogo
+e ficam em chamas (Reflexos DT Agi reduz o dano
+à metade e evita a condição em chamas).
+Mina Antipessoal. Esta mina é ativada por controle remoto. Se você estiver a até alcance longo dela,
+pode gastar uma ação padrão para detoná-la. Ao
+explodir, a mina dispara centenas de bolas de aço
+em um cone de 6m, causando 12d6 pontos de dano
+de perfuração em todos os seres na área (Reflexos
+DT Int reduz à metade). Você define a direção do
+cone quando posiciona a mina no chão. Instalar a
+mina exige uma ação completa e um teste de Tática
+contra DT 15. Caso falhe, você gasta a mina, mas ela
+não funciona. Encontrar uma mina instalada exige
+um teste de Percepção (DT igual ao resultado do seu
+teste para instalá-la).
+Itens Operacionais
+Algemas. Um par de algemas de aço. Para prender
+uma pessoa que não esteja indefesa você precisa empunhar a algema, agarrar a pessoa (veja “Manobras de
+Combate”, no Capítulo 4 ) e então vencer um novo
+teste de agarrar contra ela. Você pode prender os dois
+pulsos da pessoa (–5 em testes que exijam o uso das
+mãos, impede conjuração) ou um dos pulsos dela em
+um objeto imóvel adjacente, caso haja, para impedir
+que ela se mova. Escapar das algemas exige um teste
+de Acrobacia contra DT 30 (ou ter as chaves…).
+
+===== PAGE 75 LEFT =====
+Arpéu. Um gancho de aço que pode ser amarrado na
+ponta de uma corda para se fixar em muros, janelas,
+parapeitos de prédios… Prender um arpéu exige um
+teste de Pontaria (DT 15). Subir um muro com a
+ajuda de uma corda fornece +5 no teste de Atletismo.
+Bandoleira. Um cinto com bolsos e alças. Uma vez
+por rodada, você pode sacar ou guardar um item em
+seu inventário como uma ação livre.
+Binóculos. Estes binóculos militares fornecem +5
+em testes de Percepção para observar coisas distantes.
+Bloqueador de Sinal. Este dispositivo compacto
+emite ondas que “poluem” a frequência de rádio usada
+por celulares, impedindo que qualquer aparelho desse
+tipo em alcance médio se conecte.
+Cicatrizante. Um spray contendo um
+remédio com potente efeito cicatrizante.
+
+===== PAGE 75 RIGHT =====
+Você pode gastar uma ação padrão e este item para
+curar 2d8+2 PV em você ou em um ser adjacente.
+Corda. Um rolo com 10 metros de corda resistente.
+Possui diversas utilidades: pode ajudar a descer um
+buraco ou prédio (+5 em testes de Atletismo nessas
+situações), amarrar pessoas inconscientes etc.
+Equipamento de Sobrevivência. Uma mochila
+com saco de dormir, panelas, GPS e outros itens úteis
+para sobreviver no mato. Fornece +5 em testes de
+Sobrevivência para acampar e orientar-se e permite
+que você faça esses testes sem treinamento.
+Lanterna Tática. Ilumina um cone de 9m. Além
+disso, você pode gastar uma ação de movimento para
+mirar a luz nos olhos de um ser em alcance
+curto. Ele fica ofuscado por 1 rodada, mas
+imune à lanterna pelo resto da cena.
+65
+
+===== PAGE 76 LEFT =====
+Máscara de gás. Uma máscara com filtro que
+cobre o rosto inteiro. Fornece +10 em testes de Fortitude contra efeitos que dependam de respiração.
+Mochila Militar. Uma mochila leve e de alta
+qualidade. Ela não usa nenhum espaço e aumenta
+sua capacidade de carga em 2 espaços.
+Óculos de Visão Térmica. Estes óculos eliminam
+a penalidade em testes por camuflagem.
+Pé de cabra. Esta barra de ferro fornece +5 em
+testes de Força para arrombar portas. Pode ser usada
+em combate como um bastão.
+Pistola de Dardos. Esta arma leve dispara dardos
+com um sonífero em alcance curto. Para disparar em I
+um ser, faça um ataque à distância contra ele. Se acertá-
+-lo, ele fica inconsciente até o fim da cena (Fortitude DT
+Agi reduz para desprevenido e lento por uma rodada).
+A pistola vem com 2 dardos. Uma caixa adicional com
+2 dardos é um item de categoria 0 que ocupa 1 espaço.
+Pistola Sinalizadora. Esta pistola dispara um
+sinalizador luminoso, útil para chamar outras pes-I
+soas para sua localização. Pode ser usada como uma
+arma de disparo leve com alcance curto que causa
+2d6 pontos de dano de fogo. A pistola vem com 2
+cargas. Uma caixa adicional com 2 cargas é um item
+de categoria 0 que ocupa 1 espaço.
+Soqueira. Esta peça de metal é usada entre os dedos
+e permite socos mais perigosos — fornece +1 em
+rolagens de dano desarmado e os torna letal. Uma
+soqueira pode receber modificações e maldições
+de armas corpo a corpo e aplica os efeitos delas em
+seus ataques desarmados.
+Spray de Pimenta. Este spray dispara um composto químico que causa dor e lacrimação. Você pode
+gastar uma ação padrão para atingir um ser adjacente.
+O ser fica cego por 1d4 rodadas (Fortitude DT Agi
+evita). A carga do spray dura dois usos.
+Taser. Um dispositivo de eletrochoque capaz de
+atordoar ou até incapacitar um alvo. Você pode gastar I
+uma ação padrão para atingir um ser adjacente. O
+alvo sofre 1d6 pontos de dano de eletricidade e fica
+atordoado por uma rodada (Fortitude DT Agi evita).
+A bateria do taser dura dois usos. I
+Traje Hazmat. Uma roupa impermeável e que
+cobre o corpo inteiro, usada para impedir o contato do usuário com materiais tóxicos. Fornece +5 I
+em testes de resistência contra efeitos ambientais e
+resistência a químico 10.
+66
+
+===== PAGE 76 RIGHT =====
+Itens Paranormais
+A Ordem não se dedica apenas a combater o Outro
+Lado, mas também a compreendê-lo. Diversos membros trabalham para pesquisar e até reproduzir as
+características dos elementos, mesclando tecnologia
+avançada e conhecimento ritualístico, o que às vezes
+resulta na fabricação de itens paranormais.
+Amarras de (Elemento). Cordas ou correntes
+feitas de um elemento paranormal específico. As
+amarras são preparadas para imobilizar criaturas do
+Outro Lado que sejam vulneráveis ao elemento que
+as compõem e podem ser usadas de duas formas.
+Armadilha. Você gasta as amarras, uma ação
+completa e 2 PE para preparar uma armadilha de
+3x3m. Uma criatura que atravesse o espaço pela
+primeira vez em seu turno precisa fazer um teste
+de de Reflexos (DT Int); se falhar, fica imóvel até o
+final da cena. Mesmo se passar, considera o espaço
+ocupado pela armadilha como terreno dif ícil.
+Laçar. Você gasta uma ação padrão e 1 PE e escolhe uma criatura em alcance curto. Se falhar num
+teste de Vontade (DT Agi), a criatura fica paralisada
+até o início de seu próximo turno, quando pode
+repetir o teste. Manter a criatura enlaçada requer
+o gasto de 1 PE por rodada.
+Câmera de Aura Paranormal. Esta câmera amaldiçoada com Energia possui sigilos de Conhecimento
+para capturar auras paranormais. Tirar uma foto gasta
+uma ação padrão e 1 PE. As fotos são instantâneas e
+revelam a presença de auras paranormais em pessoas
+e objetos. As auras são da cor associada ao elemento.
+Componentes Ritualísticos de (Elemento).
+Um conjunto de objetos utilizados em rituais de um
+elemento entre Sangue, Morte, Conhecimento ou
+Energia (não existem componentes ritualísticos de
+Medo). Componentes ritualísticos são necessários
+para a conjuração de rituais do elemento em questão.
+Energia: eletricidade, dispositivos tecnológicos
+(celulares, computadores etc.), circuitos eletrônicos, fontes de calor e luz, pilhas, baterias, cabos
+de cobre e prata, pólvora, moedas, dados, ímãs…
+Sangue: órgãos, carne, sangue, animais vivos (para
+sacrif ício), navalhas, agulhas, arame farpado, correntes, metal enferrujado, fluidos corporais…
+Morte: ossos, dentes, cinzas, fios de cabelo, cristais pretos, relógios, galhos secos, folhas secas,
+plantas mortas, raízes, areia, poeira, Lodo…
+
+===== PAGE 154 LEFT =====
+ITENS AMALDIÇOADOS
+Alguns objetos carregam a influência do Outro
+Lado, sendo capazes de criar manifestações paranormais. Conhecidos como itens amaldiçoados , tais
+objetos são extremamente raros e muito cobiçados
+por pessoas e organizações com conhecimento
+sobre o Outro Lado.
+Itens amaldiçoados são divididos em dois grupos:
+armas, proteções e acessórios; e itens especiais .
+Armas, proteções e acessórios amaldiçoados possuem uma ou mais maldições . Maldições funcionam
+como modificações — fornecem um benef ício ao
+item ao custo de aumentar sua categoria. Já itens
+especiais possuem mecânicas próprias, que variam
+conforme o item.
+Identi f icando
+Itens Amaldiçoados
+Alguns itens amaldiçoados parecem comuns, sem
+nada de especial. Outros são visivelmente afetados
+pelo paranormal: são cobertos de sigilos brilhantes,
+emitem sons estranhos ou mesmo se movem sozinhos de forma bizarra. O mestre decide como
+cada item se parece.
+Alguns itens amaldiçoados trazem inscrições indicando seus poderes. Outros não trazem qualquer
+pista sobre seu funcionamento. Itens amaldiçoados
+adquiridos através da Ordem (veja abaixo) terão seus
+poderes conhecidos pelos agentes. Já itens amaldi-
+çoados encontrados durante missões podem ou não
+ter seu funcionamento explicado, de acordo com o
+mestre. Nesses casos, os poderes podem ser identificados com a perícia Ocultismo ou com a velha
+tentativa e erro. Você pode disparar uma pistola
+amaldiçoada para testar seus efeitos, apenas tome
+cuidado com o alvo que vai escolher…
+ADQUIRINDO
+ITENS AMALDIÇOADOS
+Apesar de serem inestimáveis, a Ordem possui alguns
+itens amaldiçoados em seu arsenal, e os disponibiliza
+para agentes de alta patente.
+144
+
+===== PAGE 154 RIGHT =====
+Você pode escolher armas, proteções e acessórios
+amaldiçoados da mesma forma que escolhe itens modificados. Um item pode ter mais de uma maldição,
+mas não pode ter maldições de elementos opressores
+e maldições iguais não se acumulam. A primeira
+maldição de um item aumenta sua categoria em II;
+maldições subsequentes aumentam sua categoria em
+I. Um mesmo item pode ter modificações e maldições
+e bônus fornecidos por modificações e maldições se
+acumulam, assim como seus ajustes de categoria.
+Você pode escolher itens amaldiçoados especiais
+como equipamento mundano, apenas considerando
+a categoria deles em seu limite de equipamento.
+Independente de suas categorias, itens amaldiçoados
+são liberados apenas para agentes especiais, oficiais
+de operações e agentes de elite.
+USANDO
+ITENS AMALDIÇOADOS
+Armas e proteções funcionam automaticamente: basta
+empunhar ou vestir o item para que seus poderes
+funcionem. Itens especiais devem ser ativados, de
+acordo com sua descrição. Acessórios existem em
+ambos os tipos — alguns funcionam automaticamente
+quando empunhados ou vestidos, outros devem ser
+ativados, de acordo com sua descrição. Via de regra,
+itens que precisam ser ativados precisam antes ser
+identificados (veja a perícia Ocultismo).
+Para itens que exigem um teste de resistência do alvo,
+use o mesmo cálculo de DT de habilidades (veja a
+página 78), usando Presença como atributo.
+Conjurar rituais a partir de itens não exige gestos
+ou componentes ritualísticos. Você pode usar versões avançadas do ritual, mas precisa pagar o custo
+adicional delas (mesmo quando o ritual básico puder ser conjurado sem custo) e cumprir quaisquer
+pré-requisitos.
+
+===== PAGE 155 LEFT =====
+LIMITE DE
+ITENS AMALDIÇOADOS
+Itens amaldiçoados seguem a mesma regra de limites
+de uso (veja a página 51) e ocupam o mesmo espaço
+de inventário que itens mundanos do mesmo tipo —
+uma espingarda amaldiçoada, por exemplo, ocupa o
+mesmo que uma espingarda comum: 2 espaços.
+Bônus de itens amaldiçoados não se acumulam. Usar
+um utensílio do Carisma e um vestuário do Carisma
+concederá +1 em Presença, não +2.
+O PREÇO
+DA MALDIÇÃO
+Itens amaldiçoados oferecem grande
+poder por um preço. As forças que
+alimentam estes itens são impregnadas
+com um elemento específico, e impõem
+ao usuário uma penalidade cumulativa,
+conforme este elemento.
+Uma vez que um agente aceite um item
+amaldiçoado, ou seja, escolha usá-lo de
+qualquer forma, a distância física não
+é impeditivo para o preço da maldição.
+A influência negativa de um item
+amaldiçoado só pode ser encerrada após
+algum tempo afastado do item (ou seja,
+apenas entre missões).
+CONHECIMENTO . Sempre que falha em
+um teste baseado em Intelecto, para
+cada maldição de Conhecimento em seus
+itens, você perde 2 pontos de Sanidade.
+ENERGIA . Sempre que falha em um
+teste baseado em Agilidade, para cada
+maldição de Energia em seus itens, você
+perde 2 pontos de Sanidade.
+MORTE . Sempre que falha em um teste
+baseado em Presença, para cada maldição
+de Morte em seus itens, você perde 2
+pontos de Sanidade.
+SANGUE . Sempre que falha em um teste
+baseado em Força ou Vigor, para cada
+maldição de Sangue em seus itens, você
+perde 2 pontos de Sanidade.
+MEDO . Cada item de Medo possui um preço
+específico, determinado pelo mestre, e que
+pode mudar de portador a portador.
+
+===== PAGE 155 RIGHT =====
+DESTRUINDO
+ITENS AMALDIÇOADOS
+Para determinar as características de um item amaldiçoado, veja a seção “Quebrando Objetos”, na página
+90, para as características de um item normal do
+mesmo tipo. Itens amaldiçoados recebem +10 PV
+e +10 em sua RD para cada maldição que possuem.
+Por exemplo, um revólver (que normalmente tem PV
+5 e RD 10) com duas maldições tem PV 25 e RD 30.
+Um item amaldiçoado que não esteja sendo usado
+faz seus próprios testes de resistência, com um modificador de +10 para cada maldição que possuir.
+Se estiver sendo usado, pode escolher entre seu
+modificador ou o do portador.
+MALDIÇÕES
+PARA ARMAS
+Estas maldições podem ser aplicadas em armas de
+qualquer tipo.
+CONHECIMENTO
+Antielemento. A arma é letal contra criaturas de
+um elemento. Quando ataca uma criatura desse elemento, você pode gastar 2 PE. Se fizer isso e acertar o
+ataque, causa +4d8 pontos de dano. Para determinar o
+elemento aleatoriamente, role 1d4: 1) Conhecimento;
+2) Energia; 3) Morte; 4) Sangue.
+Ritualística. Você pode armazenar na arma um
+ritual que tenha como alvo um ser ou que afete uma
+área, gastando os PE como se tivesse conjurado o
+ritual normalmente. O ritual não gera efeito na hora;
+em vez disso, fica guardado no item. Quando acerta
+um ataque com a arma, você pode descarregar o
+ritual armazenado como uma ação livre. O alvo
+do ritual, ou o centro da área dele, é o ser atingido.
+Uma vez que o ritual seja descarregado, outro pode
+ser armazenado.
+145
+
+===== PAGE 156 LEFT =====
+Senciente. Você pode gastar uma ação de movimento e 2 PE para imbuir a arma com uma fagulha
+de sua consciência. A arma flutua ao seu lado e, uma
+vez por rodada, ataca um ser em alcance curto (ou no
+alcance da arma, o que for maior) a sua escolha, com
+as mesmas estatísticas que teria se você a estivesse
+empunhando. Você pode gastar 1 PE no início de
+cada um de seus turnos para manter esse efeito. Se
+não o fizer, a arma cai no chão. Você pode usar uma
+ação de movimento para apanhar a arma no ar caso
+precise. Soltar a arma para que volte a flutuar para
+ativar a maldição é uma ação livre.
+ENERGIA
+Empuxo. Com a capacidade de gerar uma descarga
+momentânea de Energia, a arma ganha a capacidade
+de ser arremessada em alcance curto (se já podia ser
+arremessada, seu alcance aumenta em uma categoria) e causa mais um dado de dano do mesmo tipo
+quando usada dessa forma. Após efetuar um ataque à
+distância com a arma, ela volta voando para você no
+mesmo turno. Pegar a arma é uma reação. Somente
+armas corpo a corpo podem receber essa maldição.
+Energética. Você pode gastar 2 PE por ataque
+para transformar a arma (exceto seu cabo ou empunhadura) ou a munição disparada pela arma em
+Energia pura. Durante este ataque, a arma fornece
++5 em testes de ataque, ignora resistência a dano e
+converte todo o dano causado para Energia. Armas
+corpo a corpo emanam luz como uma lâmpada;
+munição toma uma forma plasmática iluminada
+como feixes de luz.
+Vibrante. A arma vibra constantemente com um
+fluxo de Energia. Você recebe a habilidade Ataque
+Extra da trilha operações especiais do combatente.
+Se já a possui, em vez disso o custo para usá-la
+diminui em –1 PE.
+MORTE
+Consumidora. A arma drena a entropia de seres, deixando alvos atingidos lentos até o final da
+cena. Quando ataca, você pode gastar 2 PE. Se
+fizer isso e acertar o ataque, o alvo fica imóvel
+por uma rodada.
+Erosiva. A arma acelera o envelhecimento dos
+alvos, causando +1d8 pontos de dano de Morte.
+Quando ataca, você pode gastar 2 PE. Se fizer isso e
+acertar o ataque, a vítima sofre 2d4 pontos de dano
+de Morte no início de seus turnos pelas próximas
+duas rodadas.
+146
+
+===== PAGE 156 RIGHT =====
+Repulsora. A arma gera uma aura similar a uma
+fumaça espiralada que desacelera ataques vindos
+em sua direção, fornecendo +2 de Defesa enquanto
+estiver empunhada. Quando você faz um bloqueio,
+pode gastar 2 PE. Se fizer isso, recebe um bônus
+adicional de +5 na Defesa.
+SANGUE
+Lancinante. A arma inflige ferimentos terríveis,
+causando +1d8 de dano de Sangue. Este dado é multiplicado em acertos críticos. Por exemplo, se a arma
+possuir crítico x3, em um acerto crítico o dano adicional de lancinante vira +3d8.
+Predadora. A arma tem sede de sangue e persegue
+seus alvos, anulando penalidades por camuflagem e
+cobertura leves. Caso a arma seja de ataque à distância, seu alcance também aumenta em uma categoria.
+Além disso, a margem de ameaça da arma duplica.
+Por exemplo, um fuzil de caça predador tem margem de ameaça 17. Efeitos que duplicam a margem
+de ameaça são aplicados antes de quaisquer efeitos
+que a aumentem.
+Sanguinária. Os ferimentos causados pela arma
+se rasgam além da área acertada. Um ser atingido
+fica sangrando. Sangramento causado pela arma
+é cumulativo — um ser atingido duas vezes perde
+2d6 pontos de dano de sangramento por rodada.
+Além disso, quando você faz um acerto crítico
+com a arma ela drena o sangue derramado, o que
+deixa o alvo fraco e concede a você 2d10 pontos
+de vida temporários.
+MALDIÇÕES
+PARA PROTEÇÕES
+CONHECIMENTO
+Abascanta. Você recebe +5 em testes de resistência contra rituais. Uma vez por cena, quando
+você é alvo de um ritual, pode gastar uma reação
+e PE igual ao custo dele para refleti-lo de volta ao
+conjurador. As características do ritual (efeitos,
+DT…) se mantêm, mas você toma quaisquer decisões
+exigidas por ele.
+Profética. A proteção concede vislumbres de um
+possível futuro imediato. Você recebe resistência a
+Conhecimento 10 e, quando faz um teste de resistência, pode gastar 2 PE para rolá-lo novamente.
+
+===== PAGE 157 LEFT =====
+Sombria. A proteção confunde os sentidos. Você
+recebe +5 em Furtividade e ignora a penalidade de
+carga em testes dessa perícia. Além disso, você pode
+gastar uma ação de movimento e 1 PE para fazer o
+item adquirir a aparência de uma roupa comum, mas
+mantendo suas propriedades (bônus na Defesa, espaço
+ocupado, penalidade em perícias…).
+ENERGIA
+Cinética. A proteção produz uma barreira invisí-
+vel que desvia ataques, concedendo +2 em Defesa e
+resistência a dano 2 (para proteção leve ou escudo)
+ou 5 (para proteção pesada).
+Lépida. A proteção amplifica sua mobilidade,
+concedendo +10 em testes de Atletismo e +3m
+de deslocamento. Você pode gastar 2 PE para se
+mover de forma sobrenatural. Até o final do turno,
+você ignora terreno dif ícil, recebe deslocamento de
+escalada igual a seu deslocamento terrestre e fica
+imune a dano por queda de até 9m.
+Voltaica. Você recebe resistência a Energia 10 e
+pode gastar uma ação de movimento e 2 PE para
+fazer a proteção emitir arcos de Energia até o fim
+da cena. Se fizer isso, no fim de cada um de seus
+turnos você causa 2d6 pontos de dano de Energia
+em todos os seres adjacentes.
+MORTE
+Letárgica. A proteção desacelera ataques perigosos, concedendo +2 em Defesa. Além disso, você
+recebe 25% de chance (para proteção leve ou escudo)
+e 50% de chance (para pesada) de ignorar o dano
+extra de acertos críticos e ataques furtivos.
+Repulsiva. Você recebe resistência a Morte 10 e pode
+gastar uma ação de movimento e 2 PE para cobrir
+seu corpo com uma camada de Lodo preto até o final
+da cena. Se fizer isso, qualquer ser que o ataque em
+corpo a corpo sofre 2d8 pontos de dano de Morte.
+SANGUE
+Regenerativa. A proteção melhora sua capacidade
+de resistência e regeneração. Você recebe resistência
+a Sangue 10 e pode gastar uma ação de movimento e
+1 PE para recuperar 1d12 pontos de vida.
+Sádica. No início de seu turno, você recebe +1 em
+testes de ataque e rolagens de dano para cada 10
+pontos de dano que sofreu desde o fim de seu último
+turno. Por exemplo, se tiver sofrido 45 pontos de dano,
+recebe +4 em testes de ataque e rolagens de dano.
+
+===== PAGE 157 RIGHT =====
+MALDIÇÕES
+PARA ACESSÓRIOS
+As maldições a seguir podem ser aplicadas a utensílios
+e vestimentas.
+CONHECIMENTO
+Carisma. O acessório gera uma aura que torna você
+mais carismático e autoconfiante. Você recebe +1 em
+Presença (este aumento não fornece PE adicionais).
+Conjuração. O acessório tem um ritual de 1º
+círculo. Se estiver empunhando o item, você pode
+conjurar o ritual como se o conhecesse. Caso conheça
+o ritual, seu custo diminui em –1 PE.
+Escudo Mental. O acessório gera uma barreira
+psíquica. Você recebe resistência mental 10.
+Reflexão. Uma vez por rodada, quando você é
+alvo de um ritual, pode gastar PE igual ao custo
+dele para refleti-lo de volta ao seu conjurador. As
+características do ritual (efeitos, DT…) se mantêm,
+mas você toma quaisquer decisões exigidas por ele.
+Sagacidade. Sua mente é acelerada pelo Conhecimento, fornecendo a você +1 em Intelecto (este
+aumento não fornece perícias e graus de treinamento).
+ENERGIA
+Defesa. Uma barreira de energia invisível gerada
+por este acessório fornece +5 de Defesa.
+Destreza. Este acessório aprimora sua coordenação
+e velocidade, fornecendo +1 em Agilidade.
+Potência. Este acessório aumenta a DT contra suas
+habilidades, poderes e rituais em +1.
+MORTE
+Esforço Adicional. Este acessório fornece +5 PE.
+Este efeito só se ativa após um dia de uso.
+SANGUE
+Disposição. Valendo-se do poder do Sangue, você
+recebe +1 em Vigor.
+Pujança. O acessório aumenta sua potência muscular, fornecendo +1 em Força.
+Vitalidade. Este acessório fornece +15 PV. Este
+efeito só se ativa após um dia de uso.
+[VARIA]
+Proteção Elemental. Você recebe resistência 10
+contra um elemento. Este acessório conta como um
+item do elemento contra o qual fornece resistência.
+147
+
+===== PAGE 158 LEFT =====
+ITENS
+AMALDIÇOADOS
+ESPECIAIS
+Objetos variados, cada um com suas próprias regras.
+Exceto quando indicado o contrário, contam como
+itens de categoria II e ocupam 1 espaço. Para efeitos
+relacionados à sua quantidade de maldições (como
+pontos de vida e preço da maldição), contam como
+possuindo uma maldição.
+SANGUE
+Coração Pulsante
+Um coração humano banhado em Sangue, pulsando como se ainda estivesse dentro de um corpo. Se
+estiver empunhando o coração pulsante e sofrer
+dano, você pode gastar uma reação para espremer
+o item e reduzir esse dano pela metade. Sempre
+que usa o coração , você deve fazer um teste de
+Fortitude (DT 15 + 5 por uso adicional no mesmo
+dia). Se falhar, o item é destruído. Como o coração
+continua pulsando incessantemente com Sangue,
+qualquer compartimento em que estiver deve ser
+drenado uma vez por dia, caso contrário o Sangue
+poderá escorrer e danificar outros objetos com os
+quais entrar em contato.
+Coroa de Espinhos
+Uma coroa, colar ou pulseira feita de um material
+que lembra os espinhos de uma roseira banhados em
+Sangue. Uma vez por rodada, você pode usar uma
+reação para transformar qualquer dano mental que
+fosse sofrer em dano de Sangue, mas não consegue
+mais recuperar sanidade por descanso enquanto
+estiver vestindo o item. É preciso vestir o item por
+uma semana para ativar seus efeitos.
+Frasco de Vital idade
+Este pequeno recipiente de vidro possui uma tampa
+de metal gravada com um selo de Sangue. Você
+pode gastar 1 minuto e sofrer até 20 pontos de
+dano para encher o frasco com seu próprio sangue.
+Enquanto estiver no recipiente, seu sangue se mantém fresco. Você pode gastar uma ação padrão para
+beber o conteúdo do frasco e recuperar a mesma
+quantidade de PV que armazenou nele, mas deve
+passar em um teste de Fortitude (DT 20) para não
+ficar enjoado por uma rodada.
+148
+
+===== PAGE 158 RIGHT =====
+Pérola de Sangue
+Uma esfera de aproximadamente 2cm de diâmetro,
+lisa e reluzente como uma pérola, mas de cor vermelho-vivo. Você pode gastar uma ação de movimento
+para forçar a pérola de Sangue contra a sua pele e
+absorvê-la, recebendo uma injeção de adrenalina que
+fornece +5 em testes de Agilidade, Força e Vigor e
+testes baseados nesses atributos até o final da cena. Ao
+final da cena, você precisa fazer um teste de Fortitude
+(DT 20). Se falhar, fica fatigado até o final do dia. Se
+falhar por 5 ou mais, sofre uma parada cardíaca e
+fica morrendo. Se morrer dessa forma, você se torna
+uma criatura de Sangue de VD similar ao seu NEX,
+à escolha do mestre.
+Punhos Enraivecidos
+Um par de soqueiras feitas de um metal vermelho
+vivo e gravado com vários símbolos de Sangue. Seus
+ataques desarmados causam +1d8 pontos de dano
+de Sangue e seu dano se torna letal. Sempre que
+acerta um ataque desarmado, pode fazer outro ataque
+desarmado contra o mesmo alvo, pagando 2 PE por
+cada ataque já realizado no turno. Ou seja, pode fazer
+o primeiro ataque extra gastando 2 PE, um segundo
+ataque extra gastando mais 4 PE e assim por diante,
+até errar um ataque ou não ter mais pontos de esforço.
+Seringa de Transfiguração
+Esta seringa é feita de um material estranho e de
+aparência orgânica, cheio de veias pulsantes. Você
+pode gastar uma ação padrão para sugar o sangue
+de um alvo adjacente e encher a seringa (se o alvo
+não for voluntário, você precisa acertá-lo com um
+ataque corpo a corpo). Se houver sangue na seringa,
+você pode gastar uma ação padrão para injetá-lo em
+qualquer outra pessoa adjacente, que terá sua aparência transfigurada para a do dono do sangue, como se
+estivesse sob efeito do ritual Distorcer Aparência , com
+duração aumentada para um dia. Quando o efeito
+acabar, o alvo deve rolar 1d6. Em um resultado 1, o
+processo de voltar à sua aparência é especialmente
+traumático, danificando seus músculos e órgãos e
+fazendo com que perca 1 PV permanentemente.
+MORTE
+Amarras Mortais
+Um par de correntes de ferro negro que se enrolam
+nos antebraços do usuário como um bracelete. Uma
+vez por rodada, você pode gastar uma ação padrão
+e 2 PE para usar a manobra agarrar contra um alvo
+
+===== PAGE 159 LEFT =====
+Grande ou menor em alcance curto, recebendo +10
+em seu teste oposto. Você também pode usar uma
+ação de movimento para puxar um alvo agarrado
+para perto, deixando-o adjacente.
+Casaco de Lodo
+Um sobretudo preto fosco que tem uma cor inexplicavelmente opaca, como se absorvesse a luz por completo.
+Essa vestimenta é na verdade feita de Lodo ativo,
+protegendo o usuário contra ataques ao amortecer o
+impacto deles. O usuário recebe resistência a corte,
+impacto, Morte e perfuração 5, mas recebe vulnerabilidade a dano balístico e de Energia.
+Coletora
+Este punhal possui a lâmina completamente negra e
+a empunhadura em espiral. Você pode gastar uma
+ação completa para apunhalar uma pessoa que esteja
+morrendo. Ao fazer isso, você mata o alvo e a Coletora
+absorve os resquícios do tempo de vida dela, armazenando 1d8 PE. O punhal pode armazenar um total
+de 20 PE, que você pode usar como se fossem seus
+desde que esteja portando a adaga a pelo menos uma
+semana. Enquanto portar a adaga, você é acometido
+por pesadelos sobre o sofrimento final de suas vítimas
+e sempre tem condições de descanso ruins, independente de onde ou como descansar.
+Crânio Espiral
+Um crânio envelhecido, apodrecido e distorcido em
+um formato espiral. Lodo escorre de seus olhos vazios,
+como lágrimas negras. Uma vez por rodada, se estiver
+empunhando o crânio , você pode gastar uma ação
+livre para ativá-lo. Quando faz isso, você recebe uma
+ação padrão adicional na rodada. Sempre que usa
+o crânio , você deve fazer um teste de Vontade (DT
+15 + 5 por uso adicional no mesmo dia). Se falhar,
+você recebe os benef ícios do item, mas envelhece
+1d4 anos e não pode mais usá-lo nesse dia.
+Frasco de Lodo
+Um pequeno frasco contendo Lodo da Morte. Aplicar o conteúdo do frasco em um ferimento é uma
+ação padrão. Se aplicado em um ferimento recente
+(sofrido até uma rodada atrás) o Lodo recupera
+6d8+20 pontos de vida. Caso a ferida seja anterior
+à rodada passada, role um dado: em um resultado
+par, o Lodo recupera 3d8+10 PV; em um resultado
+ímpar, a ferida infecciona, causando 3d8+10 pontos
+de dano de Morte. O frasco possui Lodo para uma
+única ativação.
+
+===== PAGE 159 RIGHT =====
+Vislumbre do Fim
+Um par de óculos escuros repleto de símbolos e espirais
+em sua armação metálica. Você pode gastar uma ação
+de movimento para se concentrar em um ser que
+esteja vendo e obter informações sobre a morte dele.
+Em pessoas comuns, essa informação se traduz em
+um contador de tempo, que pode se alterar conforme
+as ações de um Marcado modificam seu futuro. Em
+Marcados ou criaturas, essas informações se traduzem
+na informação de qual é o pior valor de resistência
+do alvo (entre Fortitude, Reflexos ou Vontade) e de
+quaisquer vulnerabilidades que o alvo possua.
+CONHECIMENTO
+Anéis do Elo Mental
+Um par de anéis dourados, cada um contendo um dos
+símbolos do ritual Ligação Telepática. Os anéis devem
+ser usados por duas pessoas por 24h para serem ativados. Após esse período, os dois são conectados por
+um ritual de Invadir Mente (ligação telepática) que
+dura enquanto estiverem usando os anéis. Enquanto
+a ligação estiver ativa, as duas pessoas fazem testes
+de Vontade usando a melhor quantidade de dados e
+bônus entre as duas. Porém, qualquer dano mental
+sofrido por uma delas será sofrido pela outra (ou seja,
+se numa rodada ambas sofrerem 10 pontos de dano
+mental, cada uma irá perder 20 pontos de sanidade)
+e qualquer condição mental ou de medo que afetar
+uma delas automaticamente afetará a outra.
+Lanterna Reveladora
+Uma lanterna dourada decorada com sigilos do Outro
+Lado. Ativar a lanterna gasta uma ação padrão e 1
+PE. Ela fica ligada por uma cena e emite luz com as
+propriedades do ritual Terceiro Olho . A luz da lanterna
+incomoda criaturas de Sangue. Se elas foram iluminadas pela luz dela, irão atacá-lo em detrimento de
+quaisquer outros alvos na mesma categoria de alcance.
+Máscara das Pessoas nas Sombras
+Principal ferramenta e marca registrada da Seita das
+Máscaras, esse item quando usado por alguém que não
+pertence à Seita ainda carrega grande poder. O usuário
+recebe resistência a Conhecimento 10 e pode gastar
+uma ação de movimento e 2 PE para “entrar” em uma
+sombra adjacente e se transportar instantaneamente
+para outra sombra que possa ver em alcance médio.
+Vestir a Máscara é como assinar um acordo e pode
+ter consequências severas se seu portador despertar
+o interesse da mente única das Máscaras…
+149
+
+===== PAGE 160 LEFT =====
+Munição Jurada
+Uma bala de arma de fogo com um sigilo gravado.
+O usuário pode fazer um ritual de uma hora para
+vincular essa munição a um ser que conheça. Se
+usada contra esse ser, a bala fornece +10 no teste de
+ataque, dobra a margem de ameaça da arma e causa
++6d12 pontos de dano de Conhecimento. Possuir
+uma munição jurada deixa o usuário obcecado em
+abater seu alvo, impondo –2 em Defesa e em testes
+de ataque contra quaisquer outros alvos.
+Pergaminho da Pertinácia
+Um pergaminho amarelado e antigo. Mesmo enrolado, é possível vislumbrar sigilos dourados brilhando
+na parte interior. Você pode gastar uma ação padrão
+para encarar os sigilos do Outro Lado inscritos no
+pergaminho, recebendo 5 PE temporários até o fim
+da cena. Sempre que usa este item, você deve fazer
+um teste de Ocultismo (DT 15 + 5 por uso adicional
+no mesmo dia). Se falhar, o pergaminho se desfaz.
+ENERGIA
+Arcabuz dos Moretti
+Uma arma muito antiga, reminiscente do século
+XV, mas que de alguma forma ainda se mantém
+funcionando perfeitamente, apesar das rachaduras
+que cercam toda a superf ície do objeto e emitem uma
+suave luz rosada do interior de suas fissuras. Em seu
+cabo de madeira está gravado um selo contendo a
+letra M. O arcabuz é uma arma simples, de fogo e
+de uma mão que fornece +2 em testes de ataque e
+causa dano de Energia. Quando dispara esta arma,
+o usuário deve rolar 1d6. O resultado do d6 define
+o dano básico da arma nesse disparo: 1) 2d4, 2)
+2d6, 3) 2d8, 4) 2d10, 5) 2d12, 6) 2d20. A arma tem
+alcance curto, crítico x3 e não precisa de munição.
+Bateria Reversa
+Uma pequena bateria elétrica repleta de sigilos paranormais. Você pode gastar uma ação padrão e 2
+PE para fazer a bateria absorver a carga de qualquer
+dispositivo eletrônico em alcance curto — celular,
+notebook ou mesmo um automóvel —, fazendo-o
+ficar automaticamente descarregado. Se a bateria
+estiver cheia, você pode gastar uma ação padrão
+para transferir a carga dela para um dispositivo
+eletrônico descarregado em alcance curto, que é
+instantaneamente reenergizado. Sempre que usa
+a bateria , você deve fazer um teste de Ocultismo
+(DT 15 + 5 por uso adicional no mesmo dia). Se
+150
+
+===== PAGE 160 RIGHT =====
+falhar, ela explode, causando 12d6 pontos de dano
+de Energia em todos os seres a até 3 metros.
+Peitoral da Segunda Chance
+Um dispositivo que pode ser vestido como um pequeno
+colete que pode ser prendido ao redor do peito, contendo uma peça central em cima do coração formada
+por um amontoado de partes eletrônicas seguradas
+por fios metálicos entrelaçados, passando por baixo
+dos braços e levando até um fecho na parte das costas.
+Se você for reduzido a 0 pontos de vida, o colete
+automaticamente gasta 5 PE seus para reanimá-lo
+com 4d10 PV através de um surto de Energia por
+todo o seu corpo. A reanimação falha se você não
+tiver PE suficiente. Cada vez que o item é ativado,
+existe uma chance (1 em 1d10) da descarga energé-
+tica ser forte demais e matá-lo instantaneamente,
+transformando seu corpo e equipamento em plasma
+de Energia pura (exceto pelo colete).
+Relógio de Arnaldo
+Um relógio de ouro, meio manchado e com um aspecto
+levemente queimado no exterior. Ao abrir, é possível
+enxergar a foto de um homem de barba e óculos ao
+lado de uma criança simpática, também segurando
+um relógio de ouro. Uma vez por rodada, você pode
+gastar 1 PE para rolar novamente qualquer dado com
+o resultado 1. O custo para usar o relógio aumenta em
++1 para cada vez que for ativado no mesmo dia. Este
+é um item único (apenas um agente pode escolhê-lo).
+Tal ismã da Sorte
+Uma moeda, pé de coelho ou qualquer outro badulaque
+modificado por um ritual. Sempre que você estiver
+vestindo o talismã e sofrer dano, pode gastar uma
+reação e 3 PE para rolar 1d4. Em um resultado 2 ou 3,
+você evita completamente o dano. Em um resultado
+4, você evita o dano, mas o talismã queima e vira
+cinzas. Por fim, em um resultado 1, a sorte se reverte
+em azar: em vez de evitar o dano, você sofre o dobro
+do dano que sofreria e o talismã queima e vira cinzas.
+Teclado de Conexão Neural
+Um teclado USB coberto de glifos de Energia. Sempre que você plugar o teclado a um computador
+(uma ação de movimento), o item irá gerar ondas
+eletromagnéticas que enviam os sinais do sistema
+direto para as sinapses de seu cérebro, efetivamente conectando a sua mente com a máquina. Você
+pode usar o computador sem nenhum impedimento
+tecnológico ou de idioma, recebe +10 em testes
